@@ -69,6 +69,10 @@ export default function RootLayout({
           src="https://bot.magicwebs.ai/widget/apre1bj25dp76cw9rb93drzicvro/embed.js"
           strategy="afterInteractive"
         />
+        <Script
+          src="https://agent.magicwebs.ai/voice/8zg1bhbe6l5ri1iqa8bkbjt7qlmo/embed.js"
+          strategy="afterInteractive"
+        />
       </body>
     </html>
   );
