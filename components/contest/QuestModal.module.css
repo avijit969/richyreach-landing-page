@@ -1,0 +1,20 @@
+.overlay {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 70;
+  display: flex;
+  height: 100dvh;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  padding: max(12px, env(safe-area-inset-top)) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+.header { position: relative; z-index: 20; display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--color-line); background: white; padding: 16px; }
+.title { margin-top: 4px; font-size: clamp(20px, 5.5vw, 26px); line-height: 1.2; letter-spacing: -.02em; color: var(--color-ink); overflow-wrap: anywhere; }
+@media (min-width: 640px) {
+  .overlay { align-items: center; padding: 24px max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
+  .header { padding: 20px 32px; }
+}
+.overlay[data-compact="true"] { padding-top: 8px; padding-bottom: 0; }
+.overlay[data-compact="true"] .header { padding-block: 10px; }
+.overlay[data-compact="true"] .title { font-size: 20px; }

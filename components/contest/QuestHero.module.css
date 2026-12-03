@@ -1,0 +1,82 @@
+.layout {
+  position: relative;
+  z-index: 10;
+  display: grid;
+  align-items: center;
+  gap: 28px;
+  max-width: 1320px;
+  margin-inline: auto;
+  padding: 32px 20px 40px;
+}
+.art { order: 2; min-width: 0; width: 100%; max-width: 520px; margin-inline: auto; }
+.copy { order: 1; min-width: 0; max-width: 580px; margin-inline: auto; text-align: center; }
+.badge { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 7px 12px; border: 1px solid #ffffff33; border-radius: 20px; color: #ffffffe6; background: #ffffff1a; font-size: 13px; line-height: 1.5; }
+.badge svg { flex-shrink: 0; }
+.actions { display: flex; flex-direction: column; align-items: center; gap: 16px; margin-top: 28px; }
+.actions button { width: 100%; max-width: 320px; }
+.heading { margin-top: 24px; }
+
+.brand {
+  display: block;
+  margin-bottom: 14px;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -.025em;
+  color: #ffd7c6;
+}
+
+.display {
+  display: inline-block;
+  font-size: clamp(44px, 13.5vw, 76px);
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: .015em;
+  color: #fff1d6;
+  text-shadow: 0 2px 0 #c56c58, 0 5px 0 #5a1028, 0 12px 24px rgb(37 0 12 / 30%);
+  transform: rotate(-2deg);
+}
+
+.word { display: block; }
+
+.lastLine {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.year {
+  display: inline-block;
+  padding: 10px 12px 5px;
+  border: 2px solid #ffeebc;
+  border-radius: 12px;
+  background: #f1cc78;
+  color: #5a1028;
+  font-size: .35em;
+  line-height: 1;
+  letter-spacing: .025em;
+  text-shadow: none;
+  box-shadow: 0 4px 0 #a66b32, 0 8px 16px rgb(37 0 12 / 18%);
+  transform: rotate(9deg);
+}
+
+@media (min-width: 640px) {
+  .layout { padding: 40px 32px 48px; }
+  .actions { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+  .actions button { width: auto; }
+}
+@media (min-width: 1024px) {
+  .layout { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); min-height: min(796px, calc(100svh - 64px)); padding: 64px 48px; gap: 24px; }
+  .art { order: 1; max-width: 680px; }
+  .copy { order: 2; text-align: left; }
+  .actions { justify-content: flex-start; }
+  .display { font-size: clamp(52px, 6.8vw, 88px); }
+  .lastLine { justify-content: flex-start; }
+}
+@media (max-width: 359px) {
+  .layout { padding-inline: 16px; }
+  .lastLine { gap: 10px; }
+  .year { padding-inline: 9px; }
+}

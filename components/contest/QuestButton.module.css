@@ -1,0 +1,96 @@
+/* Local to contest components, including their portalled dialogs. */
+.button {
+  --face-top: #fff0c4;
+  --face-bottom: #e2b64f;
+  --edge: #98661d;
+  --rim: #edcb7d;
+  --ink: #3a0a18;
+  --shine: rgb(255 255 255 / 70%);
+  --depth: 4px;
+  --offset: 0px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border: 1px solid var(--rim);
+  border-radius: 999px;
+  background-image:
+    linear-gradient(110deg, transparent 40%, rgb(255 208 103 / 35%) 48%, rgb(255 245 205 / 65%) 50%, rgb(255 208 103 / 35%) 52%, transparent 60%),
+    linear-gradient(180deg, var(--face-top), var(--face-bottom));
+  background-size: 250% 100%, 100% 100%;
+  background-position: 100% 0, 0 0;
+  background-repeat: no-repeat;
+  color: var(--ink);
+  box-shadow:
+    inset 0 1px 0 var(--shine),
+    inset 0 -1px 0 rgb(0 0 0 / 12%),
+    0 var(--depth) 0 var(--edge),
+    0 calc(var(--depth) + 5px) 14px -4px rgb(35 2 12 / 24%);
+  translate: 0 var(--offset);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: translate 140ms ease, box-shadow 140ms ease, filter 140ms ease;
+}
+
+.burgundy {
+  --face-top: #81354a;
+  --face-bottom: #5a1028;
+  --edge: #300714;
+  --rim: #97465e;
+  --ink: #fff5eb;
+  --shine: rgb(255 255 255 / 23%);
+}
+
+.light {
+  --face-top: #ffffff;
+  --face-bottom: #f4ece4;
+  --edge: #c7b3a6;
+  --rim: #dfd0c5;
+  --ink: #3f030b;
+  --shine: #ffffff;
+}
+
+@keyframes golden-shine {
+  from { background-position: 100% 0, 0 0; }
+  to { background-position: 0 0, 0 0; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button:not(:disabled):hover {
+    --offset: -1px;
+    --depth: 5px;
+    filter: brightness(1.06);
+    animation: golden-shine 750ms ease-out both;
+  }
+}
+
+.button:not(:disabled):active,
+.choice[aria-checked="true"],
+.choice[aria-pressed="true"] {
+  --offset: 3px;
+  --depth: 1px;
+}
+
+.button:focus-visible {
+  outline: 3px solid #b46a74;
+  outline-offset: 7px;
+}
+
+.button:disabled {
+  --depth: 1px;
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.button > svg { flex-shrink: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    translate: none;
+    transition: none;
+  }
+
+  .button:not(:disabled):hover {
+    animation: none;
+  }
+}

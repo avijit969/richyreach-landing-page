@@ -12,9 +12,10 @@ const LINKS = [
   { href: "/#who", label: "Who it's for" },
   { href: "/#how", label: "How it works" },
   { href: "/#faq", label: "FAQ" },
+  { href: "/creator-quest", label: "Contest" },
 ];
 
-export default function Nav() {
+export default function Nav({ containMobileMenu = false }: { containMobileMenu?: boolean }) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -54,7 +55,7 @@ export default function Nav() {
           <PlayStoreButton label="Get the app" />
         </div>
 
-        <button onClick={() => setOpen(!open)} className="lg:hidden p-2 -mr-2 text-ink" aria-label={open ? "Close menu" : "Open menu"}>
+        <button onClick={() => setOpen(!open)} className={containMobileMenu ? "lg:hidden min-h-11 min-w-11 flex items-center justify-center -mr-2 text-ink" : "lg:hidden p-2 -mr-2 text-ink"} aria-expanded={open} aria-label={open ? "Close menu" : "Open menu"}>
           {open ? <X size={22} /> : <Menu size={22} />}
         </button>
       </nav>
@@ -67,7 +68,7 @@ export default function Nav() {
             exit={{ opacity: 0, height: 0 }}
             className="lg:hidden overflow-hidden border-t border-line bg-white"
           >
-            <div className="px-4 py-4 flex flex-col">
+            <div className={`px-4 py-4 flex flex-col ${containMobileMenu ? "max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain pb-[max(1.5rem,env(safe-area-inset-bottom))]" : ""}`} data-lenis-prevent={containMobileMenu ? "" : undefined}>
               {LINKS.map((l) => (
                 <a key={l.href} href={l.href} onClick={() => setOpen(false)} className="py-3 text-ink border-b border-line last:border-0">
                   {l.label}

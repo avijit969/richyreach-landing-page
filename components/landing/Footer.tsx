@@ -10,6 +10,7 @@ const COLUMNS = [
       { href: "/#arena", label: "Arena" },
       { href: "/#how", label: "How it works" },
       { href: "/#faq", label: "FAQ" },
+      { href: "/creator-quest", label: "Contest" },
       { href: PLAY_STORE_URL, label: "Google Play" },
       { href: WEB_APP_URL, label: "Web app" },
     ],
