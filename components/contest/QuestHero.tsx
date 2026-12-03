@@ -3,7 +3,7 @@
 import buttonStyles from "./QuestButton.module.css";
 import styles from "./QuestHero.module.css";
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import { Luckiest_Guy } from "next/font/google";
 import { useEffect, useRef } from "react";
@@ -127,11 +127,7 @@ export default function QuestHero() {
             transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
             className={styles.copy}
           >
-            <span className={styles.badge}>
-              <Sparkles size={14} className="text-[#ffd9a0]" />
-              Calling all creators at Galgotias University
-            </span>
-            <h1 className={styles.heading}>
+            <h1>
               <span className={styles.brand}>MagicWebs</span>{" "}
               <span className={`${questFont.className} ${styles.display}`}>
                 <span className={styles.word}>Creator</span>{" "}
