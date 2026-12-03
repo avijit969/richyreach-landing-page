@@ -6,11 +6,12 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight, ScrollText, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { usePageScroll } from "@/components/SmoothScroll";
 import CreatorQuestForm from "./CreatorQuestForm";
 import { MoneySound } from "./moneySound";
 import QuestModal from "./QuestModal";
 import QuestRules from "./QuestRules";
-import { QUEST_OPEN_EVENT, type QuestPopup } from "./questEvents";
+import { QUEST_SCROLL_EVENT, type QuestPopup } from "./questEvents";
 
 /*
  * Scroll-driven money rain: gold coins and ₹100 / ₹200 / ₹500 notes fall into a metallic pot
@@ -678,21 +679,17 @@ function starSprite(px: number) {
 /* ---------- component ---------- */
 
 export default function MoneyRain() {
+  const scrollTo = usePageScroll();
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wordRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const trioRef = useRef<HTMLDivElement>(null);
   const ctaRef = useRef<HTMLDivElement>(null);
+  const joinButtonRef = useRef<HTMLButtonElement>(null);
   const soundButtonRef = useRef<HTMLButtonElement>(null);
   const [modal, setModal] = useState<null | QuestPopup>(null);
 
-  // Other buttons on the page (e.g. the hero's "Register now") open the popups via openQuest().
-  useEffect(() => {
-    const onOpen = (e: Event) => setModal((e as CustomEvent<QuestPopup>).detail);
-    window.addEventListener(QUEST_OPEN_EVENT, onOpen);
-    return () => window.removeEventListener(QUEST_OPEN_EVENT, onOpen);
-  }, []);
   const soundRef = useRef<MoneySound | null>(null);
   // "waiting": on by default, starts at the visitor's first click/tap/key press anywhere.
   const [sound, setSound] = useState<"waiting" | "on" | "off">("waiting");
@@ -1098,6 +1095,21 @@ export default function MoneyRain() {
       gsap.ticker.add(tick);
     }
 
+    const onScrollToJoin = () => {
+      // A plain anchor would stop at the start of the pinned scene, before the CTA appears.
+      ScrollTrigger.refresh();
+      const destination = st
+        ? st.start + (st.end - st.start) * 0.98
+        : window.scrollY + section.getBoundingClientRect().top;
+      scrollTo(destination, () => {
+        if (disposed) return;
+        target = shown = st?.progress ?? 1;
+        render();
+        joinButtonRef.current?.focus({ preventScroll: true });
+      });
+    };
+    window.addEventListener(QUEST_SCROLL_EVENT, onScrollToJoin);
+
     const io = new IntersectionObserver(
       ([entry]) => {
         visible = entry.isIntersecting;
@@ -1136,8 +1148,9 @@ export default function MoneyRain() {
       ro.disconnect();
       cancelAnimationFrame(resizeRaf);
       window.removeEventListener("load", refresh);
+      window.removeEventListener(QUEST_SCROLL_EVENT, onScrollToJoin);
     };
-  }, []);
+  }, [scrollTo]);
 
   return (
     <section ref={sectionRef} aria-label="Create. Earn. Repeat." className="relative">
@@ -1182,6 +1195,7 @@ export default function MoneyRain() {
           style={{ opacity: 0, visibility: "hidden", pointerEvents: "none" }}
         >
           <button
+            ref={joinButtonRef}
             type="button"
             onClick={() => setModal("join")}
             className={`${buttonStyles.button} group w-full max-w-[360px] sm:w-auto gap-2 px-5 sm:px-7 py-3.5 sm:py-4 text-[15px] sm:text-[16px] font-medium`}

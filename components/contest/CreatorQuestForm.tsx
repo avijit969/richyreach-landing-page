@@ -10,7 +10,6 @@ import { useId, useRef, useState } from "react";
 const API = "https://backend-api.richyreach.com/api/contest/register";
 const CONTEST_ID = "magicwebs-creator-quest-2026";
 
-const UNIVERSITIES = ["Galgotias University", "Sharda University"];
 const YEARS = ["1st Year", "2nd Year", "3rd Year", "4th Year", "Postgraduate", "Other"];
 const GENDERS = ["Female", "Male", "Non-binary", "Prefer not to say"];
 const CONTENT_TYPES = [
@@ -24,9 +23,9 @@ const CONTENT_TYPES = [
   "Other",
 ];
 const CONSENTS = [
-  { key: "accurate", label: "I confirm that the information provided is accurate." },
-  { key: "rules", label: "I agree to follow all contest rules and guidelines." },
-  { key: "feature", label: "I allow MagicWebs to feature my submitted video on its promotional platforms, subject to the contest terms." },
+  { key: "accurate", label: "I confirm that my information is accurate and my submitted content will be original or properly licensed." },
+  { key: "rules", label: "I have read and understood the contest rules and agree to follow the approval process and Instagram publishing requirements." },
+  { key: "feature", label: "I retain ownership of my content and grant MagicWebs non-exclusive, royalty-free permission to repost, display and use my submitted videos for 12 months from submission, for promotional, portfolio and contest-related purposes on its owned digital platforms and social media channels. Paid advertising, third-party licensing and other uses require my separate permission." },
   { key: "updates", label: "I agree to receive contest-related updates from MagicWebs." },
 ] as const;
 
@@ -110,6 +109,8 @@ export default function CreatorQuestForm() {
   const [f, setF] = useState<Fields>(initial);
   const [contentTypes, setContentTypes] = useState<string[]>([]);
   const [consents, setConsents] = useState<Record<ConsentKey, boolean>>({ accurate: false, rules: false, feature: false, updates: false });
+  const [guardianConsent, setGuardianConsent] = useState(false);
+  const isMinor = f.age !== "" && Number(f.age) > 0 && Number(f.age) < 18;
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
@@ -124,12 +125,13 @@ export default function CreatorQuestForm() {
     setError("");
 
     // Native validation covers text inputs; the pill groups and checkboxes need checking here.
-    if (!f.university) return setError("Please choose your university.");
+    if (!f.university.trim()) return setError("Please enter your university name.");
     if (!f.year) return setError("Please choose your current year of study.");
     if (!f.hasExperience) return setError("Please tell us whether you have content creation experience.");
     if (!f.hasPromoExperience) return setError("Please tell us whether you've made promotional videos before.");
     if (contentTypes.length === 0) return setError("Please pick at least one type of content you create.");
     if (!Object.values(consents).every(Boolean)) return setError("Please accept all four declarations to register.");
+    if (isMinor && !guardianConsent) return setError("Participants under 18 must have consent from a parent or legal guardian.");
 
     setLoading(true);
     try {
@@ -145,7 +147,7 @@ export default function CreatorQuestForm() {
           hasExperience: f.hasExperience === "Yes",
           hasPromoExperience: f.hasPromoExperience === "Yes",
           contentTypes,
-          consents,
+          consents: { ...consents, ...(isMinor ? { guardian: guardianConsent } : {}) },
         }),
       });
       const json = await res.json().catch(() => ({}));
@@ -214,7 +216,7 @@ export default function CreatorQuestForm() {
             </div>
             <div>
               <Label htmlFor={`${uid}-age`}>Age</Label>
-              <input id={`${uid}-age`} type="number" min={16} max={60} className={input} value={f.age} onChange={set("age")} required placeholder="20" />
+              <input id={`${uid}-age`} type="number" min={1} step={1} className={input} value={f.age} onChange={set("age")} required placeholder="20" />
             </div>
             <div>
               <Label htmlFor={`${uid}-gender`} optional>
@@ -231,8 +233,8 @@ export default function CreatorQuestForm() {
 
           <Section step={2} title="University information">
             <div className="sm:col-span-2">
-              <Label>University name</Label>
-              <Pills name="University name" options={UNIVERSITIES} value={f.university} onChange={pick("university")} />
+              <Label htmlFor={`${uid}-university`}>University name</Label>
+              <input id={`${uid}-university`} className={input} value={f.university} onChange={set("university")} required placeholder="Enter your university name" />
             </div>
             <div>
               <Label htmlFor={`${uid}-department`}>College / Department</Label>
@@ -335,6 +337,21 @@ export default function CreatorQuestForm() {
                   </span>
                 </label>
               ))}
+              {isMinor && (
+                <label className="grid grid-cols-[20px_minmax(0,1fr)] items-start gap-3 rounded-2xl bg-[#F7F3ED] p-4 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={guardianConsent}
+                    onChange={(e) => setGuardianConsent(e.target.checked)}
+                    required
+                    className="mt-0.5 w-5 h-5 accent-[#8B1E35] cursor-pointer"
+                  />
+                  <span className="text-[15px] leading-relaxed text-ink">
+                    I am under 18 and have consent from my parent or legal guardian to participate.
+                    <span className="text-[#8B1E35]"> *</span>
+                  </span>
+                </label>
+              )}
             </div>
           </Section>
           </div>

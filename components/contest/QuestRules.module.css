@@ -2,9 +2,9 @@
 .map { flex-shrink: 0; padding: 20px 24px 16px; background: #fcfaf7; border-bottom: 1px solid #ebe5e1; }
 .mapHeading { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #754655; font-size: 14px; }
 .mapHeading strong { color: #5a1028; font-weight: 600; }
-.steps { display: flex; align-items: center; justify-content: space-between; position: relative; margin-top: 14px; }
-.steps::before { content: ""; position: absolute; left: 24px; right: 24px; top: 23px; height: 2px; background: #e0cbd0; }
-.step { z-index: 1; width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid #dfd0c5; border-radius: 16px; color: #85515e; background: #fff; cursor: pointer; box-shadow: 0 3px 0 #dfd0c5; transition: background 160ms, color 160ms, translate 160ms; }
+.steps { display: flex; align-items: center; gap: 12px; position: relative; margin-top: 6px; padding: 8px 4px 10px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: #d8c4c9 transparent; }
+.step { flex-shrink: 0; width: 48px; height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 1px solid #dfd0c5; border-radius: 16px; color: #85515e; background: #fff; cursor: pointer; box-shadow: 0 3px 0 #dfd0c5; transition: background 160ms, color 160ms, translate 160ms; }
+.stepNumber { font-size: 12px; line-height: 1; font-weight: 600; }
 .step[aria-current="step"] { background: #5a1028; color: #ffe3a0; border-color: #81354a; box-shadow: 0 3px 0 #300714; translate: 0 -2px; }
 .step:hover { background: #fff0d4; color: #5a1028; }
 .step:focus-visible, .replay:focus-visible { outline: 3px solid #b46a74; outline-offset: 4px; }
@@ -25,7 +25,6 @@
   .map { padding: 14px 16px; }
   .mapHeading { flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
   .step { width: 44px; height: 44px; border-radius: 14px; }
-  .steps::before { top: 21px; }
   .slide { padding: 20px 16px; gap: 18px; }
   .copy h3 { font-size: 24px; }
   .copy li { font-size: 14px; }

@@ -1,12 +1,19 @@
 import { useId } from "react";
 import styles from "./QuestRules.module.css";
 
-/** A small original vector cast, with a different prop for each rule checkpoint. */
+/** Transparent die-cut stickers: a creator and a prop for each part of the rulebook. */
 export default function QuestRuleScene({ scene }: { scene: number }) {
   const id = useId().replace(/:/g, "");
   return (
     <svg viewBox="0 0 320 280" fill="none" aria-hidden className={styles.illustration}>
       <defs>
+        <filter id={`${id}-sticker`} x="-30%" y="-30%" width="160%" height="170%" colorInterpolationFilters="sRGB">
+          <feMorphology in="SourceAlpha" operator="dilate" radius="5" result="edge" />
+          <feFlood floodColor="white" />
+          <feComposite in2="edge" operator="in" result="paper" />
+          <feDropShadow in="paper" dx="0" dy="3" stdDeviation="2" floodColor="#40132a" floodOpacity=".22" />
+          <feMerge><feMergeNode /><feMergeNode in="SourceGraphic" /></feMerge>
+        </filter>
         <linearGradient id={`${id}-gold`} x1="180" y1="50" x2="260" y2="220" gradientUnits="userSpaceOnUse">
           <stop stopColor="#fff1b8" /><stop offset=".55" stopColor="#edc66d" /><stop offset="1" stopColor="#c78d34" />
         </linearGradient>
@@ -14,15 +21,12 @@ export default function QuestRuleScene({ scene }: { scene: number }) {
           <stop stopColor="#db5261" /><stop offset="1" stopColor="#8c203e" />
         </linearGradient>
       </defs>
-      <circle cx="160" cy="132" r="108" fill="#fff5dc" fillOpacity=".07" />
-      <circle cx="160" cy="132" r="87" stroke="#f3ce83" strokeOpacity=".18" strokeDasharray="4 9" />
-      <ellipse cx="162" cy="248" rx="116" ry="14" fill="#250615" fillOpacity=".35" />
-      <g className={styles.sparkles} fill="#f9d991">
+      <g className={styles.sparkles} fill="#d8a239" stroke="#fff" strokeWidth="2">
         <path d="m55 61 3 9 9 3-9 3-3 9-3-9-9-3 9-3Z" />
         <path d="m270 106 3 7 7 3-7 3-3 7-3-7-7-3 7-3Z" />
         <circle cx="244" cy="43" r="3" /><circle cx="47" cy="183" r="2" />
       </g>
-      <g className={styles.character}>
+      <g className={styles.character} filter={`url(#${id}-sticker)`}>
         {/* Chunky sneakers, hoodie and a friendly creator with a side-swept fringe. */}
         <path d="m96 214-4 24m48-24 7 24" stroke="#362239" strokeWidth="19" strokeLinecap="round" />
         <path d="M80 241h28m29 0h29" stroke="#fff0d8" strokeWidth="13" strokeLinecap="round" />
@@ -44,7 +48,36 @@ export default function QuestRuleScene({ scene }: { scene: number }) {
         <path d="M112 119q9 8 18-1" stroke="#923f49" strokeWidth="3" strokeLinecap="round" />
         {scene === 0 && <g><path d="m70 53 52-23 53 23-53 23Z" fill={`url(#${id}-gold)`} /><path d="M92 65v17q30 16 60 0V65" fill="#c6913c" /><path d="M168 57v34" stroke="#f5d98b" strokeWidth="3" /><circle cx="168" cy="94" r="5" fill="#f5d98b" /></g>}
       </g>
-      <g className={styles.prop}>
+      <g className={styles.prop} filter={`url(#${id}-sticker)`}>
+        {scene === 5 && <g transform="rotate(8 236 160)">
+          <rect x="191" y="94" width="89" height="137" rx="12" fill="#fff1d0" stroke="#73304b" strokeWidth="3" />
+          <rect x="215" y="86" width="42" height="17" rx="6" fill="#e7ad45" stroke="#73304b" strokeWidth="3" />
+          <path d="M207 122h37m-37 15h54m-54 15h45" stroke="#be877d" strokeWidth="4" strokeLinecap="round" />
+          <circle cx="235" cy="192" r="24" fill="#84bba3" stroke="#35675a" strokeWidth="3" />
+          <path d="m222 192 9 9 17-20" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="m267 134 11-11 10 10-11 11-27 27-14 4 4-14Z" fill="#e8b449" stroke="#73304b" strokeWidth="3" />
+        </g>}
+        {scene === 6 && <g transform="rotate(-7 237 170)">
+          <rect x="184" y="119" width="103" height="113" rx="14" fill="#fff1d0" stroke="#73304b" strokeWidth="3" />
+          <path d="M205 209v-27m29 27v-46m29 46v-65" stroke="#a74868" strokeWidth="16" strokeLinecap="round" />
+          <path d="m196 151 34-25 20 3 29-36m-22 1 22-1-1 22" stroke="#498775" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M198 222h75" stroke="#73304b" strokeWidth="3" strokeLinecap="round" />
+        </g>}
+        {scene === 7 && <g transform="rotate(8 236 165)">
+          <path d="M192 114h83v107a10 10 0 0 1-10 10h-63a10 10 0 0 1-10-10Z" fill="#fff1d0" stroke="#73304b" strokeWidth="3" />
+          <path d="M208 116V96a26 26 0 0 1 52 0v20" stroke="#d7a54a" strokeWidth="11" />
+          <circle cx="234" cy="165" r="26" fill="#9a3c5d" />
+          <path d="M243 153a15 15 0 1 0 0 24" stroke="#ffe3a1" strokeWidth="5" strokeLinecap="round" />
+          <path d="M213 209h42" stroke="#c89579" strokeWidth="4" strokeLinecap="round" />
+        </g>}
+        {scene === 8 && <g transform="rotate(-7 236 160)">
+          <rect x="186" y="108" width="102" height="118" rx="13" fill="#fff1d0" stroke="#73304b" strokeWidth="3" />
+          <path d="M188 138h98v-17q0-11-11-11h-76q-11 0-11 11Z" fill="#aa4163" />
+          <path d="M210 99v22m52-22v22" stroke="#e8b449" strokeWidth="8" strokeLinecap="round" />
+          <path d="M207 157h9m15 0h9m15 0h9m-57 18h9m15 0h9m15 0h9" stroke="#c99580" strokeWidth="6" strokeLinecap="round" />
+          <circle cx="265" cy="213" r="26" fill="#eac064" stroke="#73304b" strokeWidth="3" />
+          <path d="M265 198v16l10 5" stroke="#73304b" strokeWidth="4" strokeLinecap="round" />
+        </g>}
         {scene === 0 && <g>
           <rect x="194" y="115" width="78" height="113" rx="13" fill="#fff2d7" transform="rotate(8 233 172)" />
           <path d="m206 139 30-15 27 15-27 14Z" fill="#9b3e56" /><path d="M218 153v12h35v-12" stroke="#9b3e56" strokeWidth="4" />

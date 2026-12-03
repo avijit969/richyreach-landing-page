@@ -7,7 +7,7 @@ import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import { Luckiest_Guy } from "next/font/google";
 import { useEffect, useRef } from "react";
-import { openQuest } from "./questEvents";
+import { scrollToQuest } from "./questEvents";
 
 const questFont = Luckiest_Guy({ weight: "400", subsets: ["latin"], display: "swap" });
 
@@ -138,12 +138,12 @@ export default function QuestHero() {
               </span>
             </h1>
             <p className="mt-5 max-w-[460px] mx-auto lg:mx-0 text-[16px] sm:text-[17px] leading-relaxed text-white/75">
-              Register now for an exciting opportunity to showcase your creativity and win exciting prizes!
+              Create a promotional video for MagicAgent.ai, showcase your creativity, and compete for a ₹25,000 prize pool.
             </p>
             <div className={styles.actions}>
               <button
                 type="button"
-                onClick={() => openQuest("join")}
+                onClick={scrollToQuest}
                 className={`${buttonStyles.button} group gap-2 font-medium px-6 py-3.5`}
               >
                 Register now
