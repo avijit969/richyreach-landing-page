@@ -12,7 +12,7 @@ export default function QuestRuleScene({ scene }: { scene: number }) {
           <feFlood floodColor="white" />
           <feComposite in2="edge" operator="in" result="paper" />
           <feDropShadow in="paper" dx="0" dy="3" stdDeviation="2" floodColor="#40132a" floodOpacity=".22" />
-          <feMerge><feMergeNode /><feMergeNode in="SourceGraphic" /></feMerge>
+          <feMerge><feMergeNode /><feMergeNode in="paper" /><feMergeNode in="SourceGraphic" /></feMerge>
         </filter>
         <linearGradient id={`${id}-gold`} x1="180" y1="50" x2="260" y2="220" gradientUnits="userSpaceOnUse">
           <stop stopColor="#fff1b8" /><stop offset=".55" stopColor="#edc66d" /><stop offset="1" stopColor="#c78d34" />
