@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useState } from "react";
 import LoaderIllustration from "./LoaderIllustration";
 import styles from "./CreatorLoader.module.css";
+import { QUEST_READY_EVENT } from "./questEvents";
 
 const SCENE_COUNT = 4;
 const SLIDE_MS = 400;
@@ -37,10 +38,11 @@ export default function CreatorLoader() {
   }, [visible]);
 
   return (
-    <AnimatePresence>
+    <AnimatePresence onExitComplete={() => window.dispatchEvent(new Event(QUEST_READY_EVENT))}>
       {visible && (
         <motion.div
           className={styles.loader}
+          data-quest-loader
           role="status"
           aria-label="Loading Creator Quest"
           data-lenis-prevent

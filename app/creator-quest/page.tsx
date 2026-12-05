@@ -17,7 +17,7 @@ export default function CreatorQuestPage() {
   return (
     <div className="flex-1 flex flex-col">
       <CreatorLoader />
-      <Nav containMobileMenu />
+      <Nav containMobileMenu variant="contest" />
       <main className="flex-1">
         <QuestHero />
         <MoneyRain />

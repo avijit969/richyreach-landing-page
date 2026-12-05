@@ -3,7 +3,7 @@
 import buttonStyles from "./QuestButton.module.css";
 import styles from "./QuestForm.module.css";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
 // Registrations go to the RichyReach backend alongside the waitlist API.
@@ -29,7 +29,6 @@ const CONSENTS = [
   { key: "updates", label: "I agree to receive contest-related updates from MagicWebs." },
 ] as const;
 
-type ConsentKey = (typeof CONSENTS)[number]["key"];
 
 const initial = {
   fullName: "",
@@ -108,7 +107,9 @@ export default function CreatorQuestForm() {
   const rootRef = useRef<HTMLDivElement>(null);
   const [f, setF] = useState<Fields>(initial);
   const [contentTypes, setContentTypes] = useState<string[]>([]);
-  const [consents, setConsents] = useState<Record<ConsentKey, boolean>>({ accurate: false, rules: false, feature: false, updates: false });
+  // One tick accepts every declaration listed under "Read more".
+  const [agreed, setAgreed] = useState(false);
+  const [consentsOpen, setConsentsOpen] = useState(false);
   const [guardianConsent, setGuardianConsent] = useState(false);
   const isMinor = f.age !== "" && Number(f.age) > 0 && Number(f.age) < 18;
   const [error, setError] = useState("");
@@ -130,7 +131,7 @@ export default function CreatorQuestForm() {
     if (!f.hasExperience) return setError("Please tell us whether you have content creation experience.");
     if (!f.hasPromoExperience) return setError("Please tell us whether you've made promotional videos before.");
     if (contentTypes.length === 0) return setError("Please pick at least one type of content you create.");
-    if (!Object.values(consents).every(Boolean)) return setError("Please accept all four declarations to register.");
+    if (!agreed) return setError("Please accept the declarations to register.");
     if (isMinor && !guardianConsent) return setError("Participants under 18 must have consent from a parent or legal guardian.");
 
     setLoading(true);
@@ -147,7 +148,7 @@ export default function CreatorQuestForm() {
           hasExperience: f.hasExperience === "Yes",
           hasPromoExperience: f.hasPromoExperience === "Yes",
           contentTypes,
-          consents: { ...consents, ...(isMinor ? { guardian: guardianConsent } : {}) },
+          consents: { ...Object.fromEntries(CONSENTS.map((c) => [c.key, agreed])), ...(isMinor ? { guardian: guardianConsent } : {}) },
         }),
       });
       const json = await res.json().catch(() => ({}));
@@ -262,7 +263,9 @@ export default function CreatorQuestForm() {
               <input id={`${uid}-instagramUsername`} className={input} value={f.instagramUsername} onChange={set("instagramUsername")} required placeholder="@yourhandle" autoCapitalize="off" />
             </div>
             <div>
-              <Label htmlFor={`${uid}-instagramUrl`}>Instagram profile URL</Label>
+              <Label htmlFor={`${uid}-instagramUrl`} optional>
+                Instagram profile URL
+              </Label>
               <input
                 id={`${uid}-instagramUrl`}
                 type="url"
@@ -271,7 +274,6 @@ export default function CreatorQuestForm() {
                 className={input}
                 value={f.instagramUrl}
                 onChange={set("instagramUrl")}
-                required
                 placeholder="https://instagram.com/yourhandle"
               />
             </div>
@@ -322,21 +324,49 @@ export default function CreatorQuestForm() {
 
           <Section step={4} title="Declaration & consent">
             <div className={`${styles.consents} sm:col-span-2`}>
-              {CONSENTS.map((c) => (
-                <label key={c.key} className="grid grid-cols-[20px_minmax(0,1fr)] items-start gap-3 rounded-2xl bg-[#F7F3ED] p-4 cursor-pointer">
+              <div className="rounded-2xl bg-[#F7F3ED] p-4">
+                <label className="grid grid-cols-[20px_minmax(0,1fr)] items-start gap-3 cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={consents[c.key]}
-                    onChange={(e) => setConsents((p) => ({ ...p, [c.key]: e.target.checked }))}
+                    checked={agreed}
+                    onChange={(e) => setAgreed(e.target.checked)}
                     required
                     className="mt-0.5 w-5 h-5 accent-[#8B1E35] cursor-pointer"
                   />
                   <span className="text-[15px] leading-relaxed text-ink">
-                    {c.label}
+                    I confirm my information is accurate, agree to the contest rules and content usage terms, and agree to receive contest updates from MagicWebs.
                     <span className="text-[#8B1E35]"> *</span>
                   </span>
                 </label>
-              ))}
+                <button
+                  type="button"
+                  aria-expanded={consentsOpen}
+                  aria-controls={`${uid}-consents`}
+                  onClick={() => setConsentsOpen((open) => !open)}
+                  className="mt-2 ml-8 inline-flex items-center gap-1 text-[14px] font-medium text-[#8B1E35] underline-offset-4 hover:underline cursor-pointer"
+                >
+                  {consentsOpen ? "Read less" : "Read more"}
+                  <ChevronDown size={16} aria-hidden className={`transition-transform ${consentsOpen ? "rotate-180" : ""}`} />
+                </button>
+                <AnimatePresence initial={false}>
+                  {consentsOpen && (
+                    <motion.div
+                      id={`${uid}-consents`}
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                      className="overflow-hidden"
+                    >
+                      <ul className="mt-3 ml-8 flex list-disc flex-col gap-2.5 border-l-2 border-[#8B1E35]/15 pl-8 marker:text-[#8B1E35]">
+                        {CONSENTS.map((c) => (
+                          <li key={c.key} className="text-[14px] leading-relaxed text-ink/85">{c.label}</li>
+                        ))}
+                      </ul>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
               {isMinor && (
                 <label className="grid grid-cols-[20px_minmax(0,1fr)] items-start gap-3 rounded-2xl bg-[#F7F3ED] p-4 cursor-pointer">
                   <input

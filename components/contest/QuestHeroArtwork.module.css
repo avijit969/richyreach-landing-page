@@ -1,0 +1,20 @@
+.scene { position: relative; width: 100%; aspect-ratio: 1.05; isolation: isolate; }
+.halo { position: absolute; inset: 10% 2% 0; border-radius: 50%; background: radial-gradient(ellipse, rgb(255 173 105 / 17%), rgb(225 76 88 / 8%) 45%, transparent 72%); pointer-events: none; }
+.creators { position: absolute; width: 94%; left: 3%; top: 22%; z-index: 3; pointer-events: none; }
+.creatorImage { display: block; width: 100%; height: auto; user-select: none; mask-image: linear-gradient(to bottom, #000 78%, transparent 100%); }
+.asset { position: absolute; z-index: 1; pointer-events: none; will-change: transform; }
+.drift { transform: rotate(var(--angle)); animation: float 6s ease-in-out infinite; animation-duration: var(--duration); animation-delay: var(--delay); animation-play-state: paused; }
+.scene[data-active="true"] .drift { animation-play-state: running; }
+.assetImage { display: block; width: 100%; height: auto; user-select: none; filter: drop-shadow(0 8px 10px rgb(31 0 10 / 20%)); }
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(var(--angle)); }
+  50% { transform: translateY(-9px) rotate(calc(var(--angle) + 3deg)); }
+}
+@media (max-width: 639px) {
+  .scene { margin-top: 8px; }
+  .assetImage { filter: drop-shadow(0 4px 6px rgb(31 0 10 / 18%)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drift { animation: none; }
+  .asset { will-change: auto; }
+}

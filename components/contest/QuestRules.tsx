@@ -7,105 +7,51 @@ import styles from "./QuestRules.module.css";
 import buttonStyles from "./QuestButton.module.css";
 import { BadgeCheck, RotateCcw } from "lucide-react";
 
-/** Based on the supplied MagicWebs contest rules; university names are generalised as requested. */
+/** Condensed from the supplied MagicWebs contest rules into five plain-language steps. */
 const RULES = [
   {
-    scene: 0, title: "Your ticket to enter",
+    scene: 0, title: "Who can enter",
     points: [
-      "MagicWebs’ contest is for enrolled students at Universities, promoting MagicAgent.ai through creative videos.",
-      "Enter solo: one registration and one final video per person. Organising or judging staff and direct representatives cannot enter.",
-      "Keep an active, public Instagram account throughout the contest, measurement and verification periods.",
-      "Under 18? Parent or legal guardian consent is required.",
+      "Open to enrolled university students. One entry per person.",
+      "Keep your Instagram account public until results are verified.",
+      "Under 18? You need a parent or guardian’s consent.",
+      "MagicWebs staff and judges can’t take part.",
     ],
   },
   {
-    scene: 5, title: "Pitch. Approve. Create.",
+    scene: 5, title: "Pitch, then create",
     points: [
-      "Register to receive the product brief: features, audience and promotional goals.",
-      "Pitch at least 3 different, original scripts. MagicWebs selects one; get approval before filming.",
-      "Create with the approved script in your own style. Send the finished draft for review and make requested corrections.",
-      "Get final approval before posting. MagicWebs accepts your collaboration invite after verifying the entry.",
+      "Register to get the MagicAgent.ai product brief.",
+      "Pitch 3 original script ideas. We approve one before you film.",
+      "Shoot a 30–60 second video in your style and send the draft for review.",
+      "Use only your own or licensed music and footage. No false claims or offensive content.",
     ],
   },
   {
-    scene: 2, title: "Make it original",
+    scene: 1, title: "Post it right",
     points: [
-      "Make a new MagicAgent.ai video for this contest using the brief. Aim for 30–60 seconds unless instructed otherwise.",
-      "Try a demo, talking head, story, comedy, relatable, educational or other creative promotional format.",
-      "Use licensed or permitted music, footage and assets. No false claims or misleading demos, including AI-generated ones.",
-      "No offensive, discriminatory, abusive or inappropriate content. Follow Instagram guidelines and applicable laws.",
+      "Post only the approved Reel from your registered account, within the announced window.",
+      "Add MagicWebs as a collaborator and use the given hashtag and caption.",
+      "Keep it public and unedited until final verification.",
+      "Organic reach only: no paid boosts, bots, or bought views and likes.",
     ],
   },
   {
-    scene: 1, title: "Post it the right way",
+    scene: 4, title: "Win ₹25,000",
     points: [
-      "Publish only the approved Reel, from your registered Instagram account, during the official publishing window.",
-      "Invite the official MagicWebs account as collaborator. Use the supplied hashtag and caption instructions.",
-      "Keep it public until final verification. Do not delete, archive or materially edit it.",
-      "Organic reach only: no paid ads, boosts, bought views, likes, comments or followers, bots, engagement exchanges or artificial traffic.",
+      "Top 3 by verified views, counted for 7 days after posting: ₹15,000 · ₹5,000 · ₹5,000.",
+      "Ties go to the higher engagement rate, then to the judges.",
+      "Fake engagement or breaking the rules means disqualification.",
+      "Standout creators may be considered for a MagicWebs creator role (not guaranteed).",
     ],
   },
   {
-    scene: 6, title: "Every view counts. Fairly.",
+    scene: 7, title: "Your rights & the fine print",
     points: [
-      "Approved entries rank primarily by verified Reel views, measured for 7 complete days from each Reel’s publication.",
-      "Publish within the announced window. Supply Reel Insights when requested; MagicWebs checks these and public metrics.",
-      "Artificial views are excluded. Suspicious activity may be investigated; proven manipulation can disqualify you.",
-      "Ties: higher verified engagement rate wins, then judges decide on quality and originality.",
-    ],
-  },
-  {
-    scene: 4, title: "₹25,000 up for grabs",
-    points: [
-      "Top 3 eligible entries by verified views: 1st ₹15,000 · 2nd ₹5,000 · 3rd ₹5,000.",
-      "Winners are contacted via registered details; ID and payment details may be required. Prizes are non-transferable; applicable taxes apply. Payout dates will be shared.",
-      "Standouts may be considered for a MagicWebs Content Creator role based on creativity, production, editing, storytelling, communication, marketing, consistency and professionalism.",
-      "Employment is not guaranteed; a separate selection process and terms apply.",
-    ],
-  },
-  {
-    scene: 3, title: "Keep your entry in play",
-    points: [
-      "Disqualification risks: copied, previously published or unlicensed work; false registration details; unapproved or materially changed videos.",
-      "No bots, fake accounts, purchased or artificial engagement, or attempts to manipulate judging or verification.",
-      "Keep your Reel live and public. Follow Instagram rules and the law; no abusive, threatening or inappropriate behaviour toward others.",
-      "MagicWebs reviews suspected violations and communicates its decision to the affected participant.",
-    ],
-  },
-  {
-    scene: 7, title: "Your work stays yours",
-    points: [
-      "You keep ownership and must hold the rights and permissions for everything in your video.",
-      "Entering grants MagicWebs a non-exclusive, royalty-free licence to repost, display and use submitted videos for 12 months from submission.",
-      "Use is limited to promotional, portfolio and contest purposes on MagicWebs’ owned digital platforms and social channels.",
-      "Paid ads, third-party licensing or any use outside this scope need your separate permission.",
-    ],
-  },
-  {
-    scene: 0, title: "Universities. Equal chances.",
-    points: [
-      "MagicWebs runs this contest for students at Universities. Participation does not imply Universities endorse or sponsor MagicWebs or MagicAgent.ai.",
-      "University names, logos, branding and announcements need permission from the relevant university.",
-      "Everyone is judged by the same published criteria and performance-measurement period.",
-      "MagicWebs may verify your eligibility and submitted information.",
-    ],
-  },
-  {
-    scene: 8, title: "Dates & decisions",
-    points: [
-      "Start, registration, submission, publishing, winner and payout schedules, the official Instagram handle and contact email will be announced by MagicWebs.",
-      "Reasonable schedule or operational changes may occur. Material eligibility, judging or prize changes will be communicated.",
-      "MagicWebs may address technical or uncontrollable issues to preserve fairness; eligibility, approval, verification and disqualification decisions follow these rules.",
-      "Send queries or disputes to the official contest contact within the announced objection period.",
-    ],
-  },
-  {
-    scene: 3, title: "Ready for your creator quest?",
-    points: [
-      "By registering, you confirm you have read and understood these rules and supplied accurate information.",
-      "Your content must be original or properly licensed. Follow the script approval, video review and Instagram publishing process.",
-      "You agree to the 12-month content licence only within the scope described above.",
-      "Organiser: MagicWebs. Product: MagicAgent.ai. Participating institutions: Universities.",
+      "You keep ownership of your video.",
+      "MagicWebs may repost it on its own channels for 12 months. Paid ads need your separate OK.",
+      "Winners may need to share ID for payout, and taxes apply. Dates and contact details will be announced.",
+      "Universities don’t endorse or sponsor this contest.",
     ],
   },
 ];

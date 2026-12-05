@@ -8,13 +8,13 @@ import { ArrowRight, ScrollText, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { usePageScroll } from "@/components/SmoothScroll";
 import CreatorQuestForm from "./CreatorQuestForm";
-import { MoneySound } from "./moneySound";
+import { MoneySound, type SoundState } from "./moneySound";
 import QuestModal from "./QuestModal";
 import QuestRules from "./QuestRules";
 import { QUEST_SCROLL_EVENT, type QuestPopup } from "./questEvents";
 
 /*
- * Scroll-driven money rain: gold coins and ₹100 / ₹200 / ₹500 notes fall into a metallic pot
+ * Scroll-driven money rain: gold coins and ₹100 / ₹200 / ₹500 notes fall into a gold winner’s trophy
  * while the section is pinned. Every drop follows a closed-form path of scroll progress, so
  * scrubbing backwards reverses the scene exactly. All art is pre-rendered to offscreen sprites;
  * each frame is only drawImage calls on one canvas.
@@ -37,7 +37,7 @@ interface Drop {
   spin: number; // coin spin turns over the fall / note flutter rate
   phase: number;
   rot: number;
-  // land layer: resting slot relative to the pot rim centre, in pot widths
+  // land layer: resting slot relative to the trophy rim centre, in trophy widths
   sx: number;
   sy: number;
   srot: number;
@@ -81,7 +81,7 @@ function buildDrops(mobile: boolean): Drop[] {
     const coin = r() < 0.6;
     const kind = (coin ? 0 : 1 + (i % 3)) as Kind;
     const s = 0.07 + f * 0.7 + (r() - 0.5) * 0.02;
-    // Pile: deep in the pot first, rising to a heap above the rim at the end.
+    // Pile: deep in the trophy first, rising to a heap above the rim at the end.
     const top = f > 0.62 ? (f - 0.62) / 0.38 : 0;
     const spread = 0.27 * (1 - top * 0.55);
     const dx = (r() * 2 - 1) * spread;
@@ -341,17 +341,8 @@ interface SpriteSet {
   base: number; // sprite px per CSS px of drawn size
 }
 
-/** Pot silhouette half-width at height y (pot-width units, origin at the rim centre). */
-function potRx(y: number) {
-  if (y < 0.13) return 0.315 - 0.022 * Math.sin((Math.PI * (y - 0.035)) / 0.095); // neck
-  const t = (y - 0.13) / 0.67;
-  if (t <= 0.45) return 0.3 + 0.245 * (1 - (1 - t / 0.45) ** 2); // shoulder
-  const u = (t - 0.45) / 0.55;
-  return 0.545 - 0.295 * Math.pow(u, 1.7); // belly down to the foot
-}
-
-/** Pot drawn in pot-width units, origin at the rim centre. */
-function potSprites(w: number, dpr: number) {
+/** A winner’s cup in trophy-width units, with a separate back and front for the money pile. */
+function trophySprites(w: number, dpr: number) {
   const W = 1.3 * w;
   const H = 1.25 * w;
   const ox = 0.65;
@@ -362,288 +353,243 @@ function potSprites(w: number, dpr: number) {
     ctx.setTransform(w * dpr, 0, 0, w * dpr, ox * w * dpr, oy * w * dpr);
     return { c, ctx };
   };
-  const RIM_RX = 0.38;
-  const RIM_RY = 0.088;
-  const MOUTH_RX = 0.3;
-  const MOUTH_RY = 0.064;
-  const LIP = 0.045;
-  const BOTTOM = 0.8;
-
-  const metal = (ctx: CanvasRenderingContext2D, x0: number, x1: number, stops: [number, string][]) => {
-    const g = ctx.createLinearGradient(x0, 0, x1, 0);
-    for (const [o, c] of stops) g.addColorStop(o, c);
+  const gold = (ctx: CanvasRenderingContext2D, left: number, right: number) => {
+    const g = ctx.createLinearGradient(left, 0, right, 0);
+    const stops: [number, string][] = [
+      [0, "#6e420e"], [0.1, "#b47e25"], [0.23, "#efd184"],
+      [0.29, "#fff4cc"], [0.38, "#e6bd63"], [0.57, "#c18c32"],
+      [0.73, "#f3d88f"], [0.86, "#d3a549"], [1, "#75460f"],
+    ];
+    for (const [offset, color] of stops) g.addColorStop(offset, color);
     return g;
   };
-  const GOLD: [number, string][] = [
-    [0, "#2e1a03"],
-    [0.06, "#5e3c08"],
-    [0.16, "#a8741a"],
-    [0.25, "#e8bd5c"],
-    [0.31, "#fff1c4"],
-    [0.35, "#fffbe9"],
-    [0.4, "#f3cc6c"],
-    [0.5, "#c08a26"],
-    [0.62, "#8a5c12"],
-    [0.74, "#6a440b"],
-    [0.82, "#b07d22"],
-    [0.89, "#e7bf62"],
-    [0.95, "#8f6114"],
-    [1, "#2e1a03"],
-  ];
-  /** Soft elliptical light, drawn by scaling a unit radial gradient. */
-  const softLight = (ctx: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, color: string, alpha: number) => {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(rx, ry);
-    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-    g.addColorStop(0, color.replace("A", String(alpha)));
-    g.addColorStop(0.5, color.replace("A", String(alpha * 0.45)));
-    g.addColorStop(1, color.replace("A", "0"));
-    ctx.fillStyle = g;
+  const ellipse = (ctx: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number) => {
     ctx.beginPath();
-    ctx.arc(0, 0, 1, 0, Math.PI * 2);
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.restore();
   };
-
-  // ---------- back: shadows, interior, full rim ring ----------
   const back = make();
-  {
-    const ctx = back.ctx;
-    softLight(ctx, 0, BOTTOM + 0.05, 0.62, 0.09, "rgba(20,0,6,A)", 0.55); // wide soft shadow
-    softLight(ctx, 0, BOTTOM + 0.04, 0.3, 0.035, "rgba(10,0,3,A)", 0.85); // contact shadow
-
-    // interior: lit back wall fading into darkness
-    ctx.save();
-    ctx.beginPath();
-    ctx.ellipse(0, 0, MOUTH_RX, MOUTH_RY, 0, 0, Math.PI * 2);
-    ctx.clip();
-    const inner = ctx.createLinearGradient(0, -MOUTH_RY, 0, MOUTH_RY);
-    inner.addColorStop(0, "#a06d22");
-    inner.addColorStop(0.3, "#5c3a0d");
-    inner.addColorStop(0.65, "#1e0c03");
-    inner.addColorStop(1, "#0c0401");
-    ctx.fillStyle = inner;
-    ctx.fillRect(-0.4, -0.1, 0.8, 0.2);
-    softLight(ctx, -0.08, -0.05, 0.16, 0.03, "rgba(255,210,120,A)", 0.35);
-    ctx.restore();
-
-    // rolled rim top face
-    ctx.beginPath();
-    ctx.ellipse(0, 0, RIM_RX, RIM_RY, 0, 0, Math.PI * 2);
-    ctx.ellipse(0, 0, MOUTH_RX, MOUTH_RY, 0, 0, Math.PI * 2);
-    ctx.fillStyle = metal(ctx, -RIM_RX, RIM_RX, GOLD);
-    ctx.fill("evenodd");
-    // crest of the roll
-    ctx.lineWidth = 0.007;
-    ctx.strokeStyle = "rgba(255,246,214,0.55)";
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 0.343, 0.077, 0, Math.PI, Math.PI * 2);
-    ctx.stroke();
-    ctx.lineWidth = 0.006;
-    ctx.strokeStyle = "rgba(50,28,2,0.6)";
-    ctx.beginPath();
-    ctx.ellipse(0, 0, MOUTH_RX + 0.004, MOUTH_RY + 0.002, 0, Math.PI, Math.PI * 2);
-    ctx.stroke();
-  }
-
-  // ---------- front: body, ornaments, foot, front of the rim ----------
   const front = make();
   {
-    const ctx = front.ctx;
-    const bodyPath = () => {
-      ctx.beginPath();
-      const steps = 70;
-      for (let i = 0; i <= steps; i++) {
-        const y = 0.035 + ((BOTTOM - 0.035) * i) / steps;
-        const x = -potRx(y);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      const rb = potRx(BOTTOM);
-      ctx.ellipse(0, BOTTOM, rb, 0.05, 0, Math.PI, 0, true);
-      for (let i = steps; i >= 0; i--) {
-        const y = 0.035 + ((BOTTOM - 0.035) * i) / steps;
-        ctx.lineTo(potRx(y), y);
-      }
-      ctx.ellipse(0, 0.035, potRx(0.035), 0.072, 0, 0, Math.PI, false);
-      ctx.closePath();
-    };
-
-    // foot ring
-    {
-      const rb = potRx(BOTTOM);
-      ctx.beginPath();
-      ctx.ellipse(0, BOTTOM, rb, 0.05, 0, Math.PI, 0, true);
-      ctx.lineTo(rb + 0.02, BOTTOM + 0.04);
-      ctx.ellipse(0, BOTTOM + 0.04, rb + 0.02, 0.055, 0, 0, Math.PI, false);
-      ctx.closePath();
-      ctx.fillStyle = metal(ctx, -rb - 0.02, rb + 0.02, GOLD);
-      ctx.fill();
+    const ctx = back.ctx;
+    // Sculpted ribbon handles: a tapered lower return and a raised inner bevel.
+    for (const side of [-1, 1]) {
       ctx.save();
-      ctx.clip();
-      const fs = ctx.createLinearGradient(0, BOTTOM - 0.02, 0, BOTTOM + 0.1);
-      fs.addColorStop(0, "rgba(30,10,0,0.55)");
-      fs.addColorStop(0.5, "rgba(30,10,0,0.1)");
-      fs.addColorStop(1, "rgba(30,10,0,0.5)");
-      ctx.fillStyle = fs;
-      ctx.fillRect(-0.4, BOTTOM - 0.06, 0.8, 0.2);
+      ctx.scale(side, 1);
+      ctx.beginPath();
+      ctx.moveTo(0.31, 0.028);
+      ctx.bezierCurveTo(0.48, -0.035, 0.565, 0.025, 0.55, 0.14);
+      ctx.bezierCurveTo(0.54, 0.28, 0.37, 0.37, 0.2, 0.374);
+      ctx.lineTo(0.19, 0.333);
+      ctx.bezierCurveTo(0.37, 0.31, 0.46, 0.23, 0.477, 0.134);
+      ctx.bezierCurveTo(0.49, 0.07, 0.455, 0.046, 0.326, 0.09);
+      ctx.closePath();
+      ctx.fillStyle = gold(ctx, 0.24, 0.56);
+      ctx.fill();
+      ctx.strokeStyle = "#bb8834";
+      ctx.lineWidth = 0.004;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0.333, 0.043);
+      ctx.bezierCurveTo(0.48, -0.006, 0.537, 0.032, 0.523, 0.141);
+      ctx.bezierCurveTo(0.51, 0.255, 0.36, 0.342, 0.225, 0.352);
+      ctx.strokeStyle = "rgba(255,246,208,0.85)";
+      ctx.lineWidth = 0.008;
+      ctx.stroke();
       ctx.restore();
     }
-
-    bodyPath();
-    ctx.fillStyle = metal(ctx, -0.56, 0.56, GOLD);
-    ctx.fill();
-
-    ctx.save();
-    bodyPath();
-    ctx.clip();
-
-    // studio reflections: bright "sky" above a soft horizon line, warm burgundy floor below
-    const sky = ctx.createLinearGradient(0, 0.05, 0, 0.8);
-    sky.addColorStop(0, "rgba(255,244,214,0.18)");
-    sky.addColorStop(0.42, "rgba(255,236,190,0.06)");
-    sky.addColorStop(0.47, "rgba(40,16,0,0.32)");
-    sky.addColorStop(0.55, "rgba(40,16,0,0.05)");
-    sky.addColorStop(0.75, "rgba(139,30,53,0.22)");
-    sky.addColorStop(1, "rgba(30,6,4,0.55)");
-    ctx.fillStyle = sky;
-    ctx.fillRect(-0.7, 0, 1.4, 0.9);
-    // horizon follows the curve of the belly
-    ctx.lineWidth = 0.035;
-    ctx.strokeStyle = "rgba(45,18,0,0.28)";
+    // Dark interior and rear rim stay behind the falling coins and notes.
+    ctx.fillStyle = gold(ctx, -0.35, 0.35);
+    ellipse(ctx, 0, 0, 0.35, 0.083);
+    const inner = ctx.createLinearGradient(0, -0.064, 0, 0.064);
+    inner.addColorStop(0, "#bd8429");
+    inner.addColorStop(0.55, "#53300b");
+    inner.addColorStop(1, "#241005");
+    ctx.fillStyle = inner;
+    ellipse(ctx, 0, 0, 0.3, 0.064);
     ctx.beginPath();
-    ctx.ellipse(0, 0.39, 0.6, 0.07, 0, 0, Math.PI);
-    ctx.stroke();
-
-    // edge darkening (fresnel) so the silhouette reads round
-    ctx.save();
-    ctx.translate(0, 0.42);
-    ctx.scale(0.56, 0.42);
-    const fr = ctx.createRadialGradient(0, 0, 0.55, 0, 0, 1.05);
-    fr.addColorStop(0, "rgba(25,10,0,0)");
-    fr.addColorStop(1, "rgba(25,10,0,0.55)");
-    ctx.fillStyle = fr;
-    ctx.fillRect(-2, -2, 4, 4);
-    ctx.restore();
-
-    // softbox strip (key light), a smaller fill strip, and a burgundy kick light on the right edge
-    softLight(ctx, -0.21, 0.42, 0.075, 0.36, "rgba(255,252,236,A)", 0.75);
-    softLight(ctx, -0.21, 0.36, 0.025, 0.24, "rgba(255,255,255,A)", 0.7);
-    softLight(ctx, 0.3, 0.44, 0.04, 0.27, "rgba(255,236,190,A)", 0.35);
-    softLight(ctx, 0.53, 0.5, 0.06, 0.3, "rgba(214,80,96,A)", 0.35);
-
-    // ambient occlusion under the rim
-    const ao = ctx.createLinearGradient(0, 0.03, 0, 0.14);
-    ao.addColorStop(0, "rgba(30,12,0,0.7)");
-    ao.addColorStop(1, "rgba(30,12,0,0)");
-    ctx.fillStyle = ao;
-    ctx.fillRect(-0.6, 0, 1.2, 0.16);
-
-    // engraved line pair along an ellipse at height y
-    const engrave = (y: number, ry: number) => {
-      const rx = potRx(y) + 0.01;
-      ctx.lineWidth = 0.006;
-      ctx.strokeStyle = "rgba(60,34,2,0.6)";
-      ctx.beginPath();
-      ctx.ellipse(0, y, rx, ry, 0, 0, Math.PI);
-      ctx.stroke();
-      ctx.strokeStyle = "rgba(255,238,190,0.5)";
-      ctx.beginPath();
-      ctx.ellipse(0, y + 0.007, rx, ry, 0, 0, Math.PI);
-      ctx.stroke();
-    };
-
-    // beaded shoulder band
-    const bandY = 0.2;
-    engrave(bandY - 0.03, 0.06);
-    engrave(bandY + 0.035, 0.065);
-    {
-      const rx = potRx(bandY);
-      const beads = 26;
-      for (let i = 0; i < beads; i++) {
-        const th = ((i + 0.5) / beads) * Math.PI;
-        const s = Math.sin(th);
-        const x = rx * Math.cos(th);
-        const y = bandY + 0.062 * s;
-        const r = 0.0125 * (0.35 + 0.65 * s);
-        const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
-        g.addColorStop(0, "rgba(255,250,225,0.95)");
-        g.addColorStop(0.45, "rgba(226,170,64,0.9)");
-        g.addColorStop(1, "rgba(70,40,4,0.85)");
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.ellipse(x, y, r * (0.4 + 0.6 * s), r, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    // embossed lotus petals around the lower belly
-    {
-      const baseY = 0.66;
-      const tipY = 0.53;
-      const petals = 11;
-      for (let i = 0; i < petals; i++) {
-        const th = ((i + 0.5) / petals) * Math.PI;
-        const half = (Math.PI / petals) * 0.48;
-        const pt = (a: number, y: number, ry: number) => [potRx(y) * Math.cos(a), y + ry * Math.sin(a)] as const;
-        const [lx, ly] = pt(th - half, baseY, 0.06);
-        const [rx2, ry2] = pt(th + half, baseY, 0.06);
-        const [tx, ty] = pt(th, tipY, 0.07);
-        const [cx1, cy1] = pt(th - half * 1.1, (baseY + tipY) / 2, 0.065);
-        const [cx2, cy2] = pt(th + half * 1.1, (baseY + tipY) / 2, 0.065);
-        const draw = (dy: number, color: string) => {
-          ctx.strokeStyle = color;
-          ctx.beginPath();
-          ctx.moveTo(lx, ly + dy);
-          ctx.quadraticCurveTo(cx1, cy1 + dy, tx, ty + dy);
-          ctx.quadraticCurveTo(cx2, cy2 + dy, rx2, ry2 + dy);
-          ctx.stroke();
-        };
-        ctx.lineWidth = 0.006;
-        draw(0.005, "rgba(255,236,186,0.45)");
-        draw(0, "rgba(60,32,2,0.55)");
-      }
-      engrave(baseY + 0.012, 0.06);
-    }
-    engrave(0.74, 0.055);
-    ctx.restore();
-
-    // rim: front half of the top face, then the rolled lip
-    ctx.beginPath();
-    ctx.ellipse(0, 0, RIM_RX, RIM_RY, 0, 0, Math.PI, false);
-    ctx.ellipse(0, 0, MOUTH_RX, MOUTH_RY, 0, Math.PI, 0, true);
-    ctx.closePath();
-    ctx.fillStyle = metal(ctx, -RIM_RX, RIM_RX, GOLD);
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.ellipse(0, LIP, RIM_RX, RIM_RY, 0, 0, Math.PI, false);
-    ctx.ellipse(0, 0, RIM_RX, RIM_RY, 0, Math.PI, 0, true);
-    ctx.closePath();
-    ctx.fillStyle = metal(ctx, -RIM_RX, RIM_RX, GOLD);
-    ctx.fill();
-    ctx.save();
-    ctx.clip();
-    const lipShade = ctx.createLinearGradient(0, RIM_RY * 0.2, 0, RIM_RY + LIP);
-    lipShade.addColorStop(0, "rgba(255,248,220,0.35)");
-    lipShade.addColorStop(0.45, "rgba(255,248,220,0)");
-    lipShade.addColorStop(1, "rgba(35,14,0,0.55)");
-    ctx.fillStyle = lipShade;
-    ctx.fillRect(-0.5, 0, 1, 0.2);
-    ctx.restore();
-    // crisp specular line along the roll
-    ctx.lineWidth = 0.006;
-    ctx.strokeStyle = "rgba(255,252,236,0.85)";
-    ctx.beginPath();
-    ctx.ellipse(0, LIP * 0.35, RIM_RX - 0.004, RIM_RY, 0, Math.PI * 0.52, Math.PI * 0.86);
-    ctx.stroke();
-    ctx.strokeStyle = "rgba(255,240,200,0.4)";
-    ctx.beginPath();
-    ctx.ellipse(0, LIP * 0.35, RIM_RX - 0.004, RIM_RY, 0, Math.PI * 0.12, Math.PI * 0.32);
+    ctx.ellipse(0, 0, 0.337, 0.076, 0, Math.PI, Math.PI * 2);
+    ctx.strokeStyle = "#fff0b5";
+    ctx.lineWidth = 0.007;
     ctx.stroke();
   }
+  {
+    const ctx = front.ctx;
+    // Turned stem and stepped foot above a bevelled oxblood pedestal.
+    ctx.beginPath();
+    ctx.moveTo(-0.09, 0.4);
+    ctx.bezierCurveTo(-0.045, 0.51, -0.035, 0.6, -0.085, 0.67);
+    ctx.quadraticCurveTo(-0.13, 0.7, -0.2, 0.705);
+    ctx.lineTo(-0.2, 0.75);
+    ctx.lineTo(0.2, 0.75);
+    ctx.lineTo(0.2, 0.705);
+    ctx.quadraticCurveTo(0.13, 0.7, 0.085, 0.67);
+    ctx.bezierCurveTo(0.04, 0.61, 0.038, 0.5, 0.09, 0.4);
+    ctx.closePath();
+    ctx.fillStyle = gold(ctx, -0.14, 0.14);
+    ctx.fill();
+    ctx.fillStyle = gold(ctx, -0.21, 0.21);
+    ellipse(ctx, 0, 0.72, 0.21, 0.035);
+    ctx.fillStyle = "#805017";
+    ellipse(ctx, 0, 0.49, 0.078, 0.02);
+    ctx.fillStyle = gold(ctx, -0.08, 0.08);
+    ellipse(ctx, 0, 0.48, 0.082, 0.018);
+    ctx.strokeStyle = "rgba(255,240,193,0.65)";
+    ctx.lineWidth = 0.004;
+    ctx.beginPath();
+    ctx.ellipse(0, 0.714, 0.195, 0.027, 0, 0.1, Math.PI - 0.1);
+    ctx.stroke();
+    const base = ctx.createLinearGradient(-0.26, 0.75, 0.26, 0.89);
+    base.addColorStop(0, "#3b1d2b");
+    base.addColorStop(0.18, "#572d3b");
+    base.addColorStop(0.24, "#301622");
+    base.addColorStop(0.8, "#231019");
+    base.addColorStop(1, "#120910");
+    ctx.fillStyle = base;
+    ctx.beginPath();
+    ctx.roundRect(-0.255, 0.755, 0.51, 0.13, 0.008);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-0.255, 0.755);
+    ctx.lineTo(-0.222, 0.73);
+    ctx.lineTo(0.222, 0.73);
+    ctx.lineTo(0.255, 0.755);
+    ctx.closePath();
+    ctx.fillStyle = "#633a47";
+    ctx.fill();
+    ctx.fillStyle = gold(ctx, -0.26, 0.26);
+    ctx.fillRect(-0.255, 0.755, 0.51, 0.007);
+    ctx.fillRect(-0.255, 0.875, 0.51, 0.01);
+    // Engraved winner plaque, rendered once with the sprite.
+    ctx.fillStyle = gold(ctx, -0.15, 0.15);
+    ctx.beginPath();
+    ctx.roundRect(-0.17, 0.781, 0.34, 0.065, 0.005);
+    ctx.fill();
+    ctx.strokeStyle = "#ffe9b0";
+    ctx.lineWidth = 0.002;
+    ctx.stroke();
+    for (const x of [-0.151, 0.151]) {
+      ctx.fillStyle = "#80531d";
+      ellipse(ctx, x, 0.814, 0.004, 0.004);
+    }
+    ctx.fillStyle = "#56300f";
+    ctx.font = "600 0.031px Arial, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("WINNER", 0, 0.815);
 
+    const bowl = () => {
+      ctx.beginPath();
+      ctx.moveTo(-0.337, 0.018);
+      ctx.bezierCurveTo(-0.326, 0.24, -0.233, 0.423, -0.075, 0.451);
+      ctx.quadraticCurveTo(0, 0.471, 0.075, 0.451);
+      ctx.bezierCurveTo(0.233, 0.423, 0.326, 0.24, 0.337, 0.018);
+      ctx.ellipse(0, 0.018, 0.337, 0.078, 0, 0, Math.PI);
+      ctx.closePath();
+    };
+    bowl();
+    ctx.fillStyle = gold(ctx, -0.34, 0.34);
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    const shade = ctx.createLinearGradient(0, 0.06, 0, 0.47);
+    shade.addColorStop(0, "rgba(255,241,191,0.18)");
+    shade.addColorStop(0.5, "rgba(120,57,3,0)");
+    shade.addColorStop(1, "rgba(69,25,5,0.5)");
+    ctx.fillStyle = shade;
+    ctx.fillRect(-0.4, 0, 0.8, 0.5);
+    // Fine curved fluting gives the lower cup a crafted metal surface.
+    for (const side of [-1, 1]) {
+      for (const x of [0.19, 0.25, 0.3]) {
+        ctx.beginPath();
+        ctx.moveTo(side * x, 0.115);
+        ctx.bezierCurveTo(side * x * 0.93, 0.24, side * x * 0.7, 0.36, side * 0.045, 0.448);
+        ctx.strokeStyle = "rgba(102,61,11,0.18)";
+        ctx.lineWidth = 0.006;
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(255,241,193,0.4)";
+        ctx.lineWidth = 0.002;
+        ctx.stroke();
+      }
+    }
+    ctx.beginPath();
+    ctx.moveTo(-0.279, 0.123);
+    ctx.bezierCurveTo(-0.267, 0.24, -0.2, 0.355, -0.14, 0.384);
+    ctx.strokeStyle = "rgba(255,251,221,0.65)";
+    ctx.lineWidth = 0.009;
+    ctx.stroke();
+    ctx.restore();
+
+    // Embossed laurel branches frame a contrasting enamel winner medallion.
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(side * 0.025, 0.375);
+      ctx.bezierCurveTo(side * 0.17, 0.354, side * 0.184, 0.245, side * 0.135, 0.162);
+      ctx.strokeStyle = "#a77323";
+      ctx.lineWidth = 0.007;
+      ctx.stroke();
+      ctx.strokeStyle = "#fae4a5";
+      ctx.lineWidth = 0.003;
+      ctx.stroke();
+      for (let i = 0; i < 6; i++) {
+        const t = i / 5;
+        const y = 0.351 - t * 0.158;
+        const x = side * (0.081 + 0.074 * Math.sin(t * 2.05));
+        for (const outward of [-1, 1]) {
+          const tipX = x + side * outward * 0.028;
+          const tipY = y - 0.028;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.quadraticCurveTo(tipX + side * 0.01, y - 0.005, tipX, tipY);
+          ctx.quadraticCurveTo(x - side * 0.006, tipY, x, y);
+          ctx.fillStyle = gold(ctx, Math.min(x, tipX) - 0.01, Math.max(x, tipX) + 0.01);
+          ctx.fill();
+        }
+      }
+    }
+    ctx.fillStyle = "#96611c";
+    ellipse(ctx, 0, 0.258, 0.1, 0.1);
+    ctx.fillStyle = gold(ctx, -0.09, 0.09);
+    ellipse(ctx, 0, 0.25, 0.092, 0.094);
+    const enamel = ctx.createLinearGradient(0, 0.17, 0, 0.33);
+    enamel.addColorStop(0, "#713145");
+    enamel.addColorStop(0.45, "#43172a");
+    enamel.addColorStop(1, "#260e1c");
+    ctx.fillStyle = enamel;
+    ellipse(ctx, 0, 0.25, 0.079, 0.081);
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const angle = -Math.PI / 2 + i * Math.PI / 5;
+      const r = i % 2 ? 0.027 : 0.059;
+      const x = Math.cos(angle) * r;
+      const y = 0.25 + Math.sin(angle) * r;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = gold(ctx, -0.06, 0.06);
+    ctx.fill();
+    ctx.strokeStyle = "#a16c20";
+    ctx.lineWidth = 0.003;
+    ctx.stroke();
+
+    // Front lip overlays the pile, preserving the original collection animation.
+    ctx.beginPath();
+    ctx.ellipse(0, 0.025, 0.35, 0.083, 0, 0, Math.PI);
+    ctx.ellipse(0, 0, 0.35, 0.083, 0, Math.PI, 0, true);
+    ctx.closePath();
+    ctx.fillStyle = gold(ctx, -0.35, 0.35);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 0.35, 0.083, 0, 0, Math.PI);
+    ctx.ellipse(0, 0, 0.3, 0.064, 0, Math.PI, 0, true);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(0, 0.008, 0.346, 0.083, 0, 0.3, 2.7);
+    ctx.strokeStyle = "rgba(255,249,220,0.8)";
+    ctx.lineWidth = 0.006;
+    ctx.stroke();
+  }
   return { back: back.c, front: front.c, ox, oy, W, H };
 }
 
@@ -691,13 +637,13 @@ export default function MoneyRain() {
   const [modal, setModal] = useState<null | QuestPopup>(null);
 
   const soundRef = useRef<MoneySound | null>(null);
-  // "waiting": on by default, starts at the visitor's first click/tap/key press anywhere.
-  const [sound, setSound] = useState<"waiting" | "on" | "off">("waiting");
+  // Sound is enabled by default, even while the browser awaits a playback gesture.
+  const [sound, setSound] = useState<SoundState>("waiting");
 
   useEffect(() => {
-    const snd = new MoneySound();
+    const snd = new MoneySound(setSound);
     soundRef.current = snd;
-    snd.autoStart(() => setSound("on"));
+    snd.autoStart();
     return () => {
       snd.dispose();
       soundRef.current = null;
@@ -707,12 +653,10 @@ export default function MoneyRain() {
   const toggleSound = () => {
     const snd = soundRef.current;
     if (!snd) return;
-    if (sound === "on") {
+    if (snd.playing) {
       snd.mute();
-      setSound("off");
     } else {
       snd.setEnabled(true);
-      setSound("on");
     }
   };
 
@@ -728,14 +672,14 @@ export default function MoneyRain() {
     let H = 0;
     let dpr = 1;
     let mobile = false;
-    let potW = 0;
-    let potX = 0;
+    let trophyW = 0;
+    let trophyX = 0;
     let rimY = 0;
-    let rimYEnd = 0; // rim position once the pot is full and has made room for the buttons
+    let rimYEnd = 0; // rim position once the trophy is full and has made room for the buttons
     let endScale = 1;
     let drops: Drop[] = [];
     let sparkles: Sparkle[] = [];
-    let pot: ReturnType<typeof potSprites>;
+    let trophy: ReturnType<typeof trophySprites>;
     let glow: HTMLCanvasElement;
     let star: HTMLCanvasElement;
     const sprites = {} as Record<Layer, SpriteSet>;
@@ -762,8 +706,8 @@ export default function MoneyRain() {
       cvs.width = Math.round(W * dpr);
       cvs.height = Math.round(H * dpr);
       rimY = H * (mobile ? 0.6 : 0.56);
-      potW = Math.min(W * (mobile ? 0.72 : 0.42), 500, (H * 0.95 - rimY) / 0.93);
-      potX = W / 2;
+      trophyW = Math.min(W * (mobile ? 0.72 : 0.42), 500, (H * 0.95 - rimY) / 0.93);
+      trophyX = W / 2;
       endScale = mobile ? 0.82 : 0.8;
       // Measure the actual wrapped controls, including safe-area spacing on phones.
       const ctaH = ctaRef.current?.offsetHeight ?? (mobile ? 136 : 60);
@@ -772,12 +716,12 @@ export default function MoneyRain() {
         ? soundButton.offsetHeight + parseFloat(getComputedStyle(soundButton).bottom) + 16
         : 84;
       const topClearance = Math.min(120, H * 0.3);
-      const availablePotHeight = Math.max(32, H - bottomPad - ctaH - 24 - topClearance);
-      endScale = Math.min(endScale, availablePotHeight / (0.885 * potW));
-      rimYEnd = Math.min(rimY, H - bottomPad - ctaH - 24 - 0.885 * potW * endScale);
-      coinPx = potW * 0.12;
-      notePx = potW * 0.34;
-      pot = potSprites(potW, dpr);
+      const availableTrophyHeight = Math.max(32, H - bottomPad - ctaH - 24 - topClearance);
+      endScale = Math.min(endScale, availableTrophyHeight / (0.885 * trophyW));
+      rimYEnd = Math.min(rimY, H - bottomPad - ctaH - 24 - 0.885 * trophyW * endScale);
+      coinPx = trophyW * 0.12;
+      notePx = trophyW * 0.34;
+      trophy = trophySprites(trophyW, dpr);
       glow = glowSprite(64);
       star = starSprite(32);
 
@@ -842,7 +786,7 @@ export default function MoneyRain() {
           if (dr.layer === "land") {
             const at = dr.s + dr.d;
             if (prevP < at && p >= at) {
-              const pan = ((potX + dr.sx * potW) / W) * 2 - 1;
+              const pan = ((trophyX + dr.sx * trophyW) / W) * 2 - 1;
               if (dr.kind === 0) snd.coin(pan * 0.7, clamp01((at - 0.1) / 0.75));
               else snd.note(pan * 0.7);
             }
@@ -889,51 +833,51 @@ export default function MoneyRain() {
       }
       ctx.globalAlpha = 1;
 
-      // pot entrance
+      // trophy entrance
       const enter = smooth(0, 0.1, p);
       const settle = smooth(0.86, 0.94, p); // full: lift and shrink a little to make room for the buttons
-      const potY = rimY + (1 - enter) * H * 0.45 + (rimYEnd - rimY) * settle;
+      const trophyY = rimY + (1 - enter) * H * 0.45 + (rimYEnd - rimY) * settle;
       const fill = smooth(0.1, 0.86, p);
-      const potScale = (0.92 + 0.08 * enter) * (1 + (endScale - 1) * settle);
+      const trophyScale = (0.92 + 0.08 * enter) * (1 + (endScale - 1) * settle);
 
-      // warm glow behind the pot, grows as it fills
+      // warm glow behind the trophy, grows as it fills
       const pulse = windowed(p, 0.84, 1, 0.06);
       const ga = (0.18 + 0.45 * fill + 0.3 * pulse) * enter;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.globalCompositeOperation = "lighter";
       ctx.globalAlpha = ga * 0.6;
-      const gs = potW * (1.9 + 0.4 * pulse);
-      ctx.drawImage(glow, potX - gs / 2, potY + potW * 0.25 - gs / 2, gs, gs);
+      const gs = trophyW * (1.9 + 0.4 * pulse);
+      ctx.drawImage(glow, trophyX - gs / 2, trophyY + trophyW * 0.25 - gs / 2, gs, gs);
       ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = enter;
 
-      const potDraw = (img: HTMLCanvasElement) => {
-        const k = potScale;
+      const trophyDraw = (img: HTMLCanvasElement) => {
+        const k = trophyScale;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.drawImage(
           img,
-          potX - pot.ox * potW * k,
-          potY - pot.oy * potW * k,
-          pot.W * k,
-          pot.H * k,
+          trophyX - trophy.ox * trophyW * k,
+          trophyY - trophy.oy * trophyW * k,
+          trophy.W * k,
+          trophy.H * k,
         );
       };
-      potDraw(pot.back);
+      trophyDraw(trophy.back);
       ctx.globalAlpha = 1;
 
       // where a landing drop is at progress p
       const state = (dr: Drop) => {
         const t = (p - dr.s) / dr.d;
         if (t <= 0) return null;
-        const xt = potX + dr.sx * potW * potScale;
-        const yt = potY + dr.sy * potW * potScale;
+        const xt = trophyX + dr.sx * trophyW * trophyScale;
+        const yt = trophyY + dr.sy * trophyW * trophyScale;
         const x0 = dr.xs * W;
         const y0 = dr.ys * H;
         if (t < 1) {
           const coin = dr.kind === 0;
           const fall = coin ? t * t : 0.3 * t + 0.7 * t * t;
           let x = x0 + (xt - x0) * (coin ? t : 1 - Math.pow(1 - t, 1.6));
-          if (!coin) x += Math.sin(dr.phase + t * 7) * potW * 0.08 * (1 - t * t);
+          if (!coin) x += Math.sin(dr.phase + t * 7) * trophyW * 0.08 * (1 - t * t);
           x += Math.sin(time * 1.4 + dr.phase) * 1.5 * (1 - t);
           const y = y0 + (yt - y0) * fall;
           const rot = coin ? dr.rot + t * dr.spin * 1.2 : dr.rot + Math.sin(dr.phase + t * dr.spin * 3) * 0.6;
@@ -942,7 +886,7 @@ export default function MoneyRain() {
         }
         // settle: a couple of small damped bounces, then lie flat
         const u = clamp01((p - dr.s - dr.d) / 0.035);
-        const amp = potW * (dr.kind === 0 ? 0.05 : 0.02);
+        const amp = trophyW * (dr.kind === 0 ? 0.05 : 0.02);
         const y = yt - amp * Math.abs(Math.sin(u * Math.PI * 2.2)) * (1 - u) * (1 - u);
         const restFlat = dr.kind === 0 ? 0.5 : 0.6;
         const e = smooth(0, 1, u);
@@ -957,34 +901,34 @@ export default function MoneyRain() {
         };
       };
 
-      // inside the pot: clipped to the mouth below the rim line
+      // inside the trophy: clipped to the mouth below the rim line
       ctx.save();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.beginPath();
-      ctx.rect(0, 0, W, potY);
-      ctx.ellipse(potX, potY, 0.3 * potW * potScale, 0.064 * potW * potScale, 0, 0, Math.PI * 2);
+      ctx.rect(0, 0, W, trophyY);
+      ctx.ellipse(trophyX, trophyY, 0.3 * trophyW * trophyScale, 0.064 * trophyW * trophyScale, 0, 0, Math.PI * 2);
       ctx.clip();
       const falling: [Drop, NonNullable<ReturnType<typeof state>>][] = [];
       for (const dr of drops) {
         if (dr.layer !== "land") continue;
         const st = state(dr);
         if (!st) continue;
-        if (st.landed || st.y >= potY - potW * 0.01) drawDrop(dr, sprites.land, st.x, st.y, st.rot, st.flip, st.flat, time);
+        if (st.landed || st.y >= trophyY - trophyW * 0.01) drawDrop(dr, sprites.land, st.x, st.y, st.rot, st.flip, st.flat, time);
         else falling.push([dr, st]);
       }
       // gold light rising from the treasure
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.globalCompositeOperation = "lighter";
       ctx.globalAlpha = 0.1 * fill + 0.18 * pulse;
-      const ms = potW * 0.9;
-      ctx.drawImage(glow, potX - ms / 2, potY - potW * 0.05 - ms / 2, ms, ms);
+      const ms = trophyW * 0.9;
+      ctx.drawImage(glow, trophyX - ms / 2, trophyY - trophyW * 0.05 - ms / 2, ms, ms);
       ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = 1;
       ctx.restore();
 
       ctx.globalAlpha = enter;
-      potDraw(pot.front);
-      // a glint that breathes on the rim and the belly highlight
+      trophyDraw(trophy.front);
+      // a glint that breathes on the rim and the cup highlight
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.globalCompositeOperation = "lighter";
       for (const [gx, gy, ph, base] of [
@@ -993,8 +937,8 @@ export default function MoneyRain() {
       ] as const) {
         const a = Math.pow(0.5 + 0.5 * Math.sin(time * 1.3 + ph), 3);
         ctx.globalAlpha = enter * (0.25 + 0.75 * a);
-        const sz = potW * base * (0.7 + 0.5 * a);
-        ctx.drawImage(star, potX + gx * potW * potScale - sz / 2, potY + gy * potW * potScale - sz / 2, sz, sz);
+        const sz = trophyW * base * (0.7 + 0.5 * a);
+        ctx.drawImage(star, trophyX + gx * trophyW * trophyScale - sz / 2, trophyY + gy * trophyW * trophyScale - sz / 2, sz, sz);
       }
       ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = 1;
@@ -1013,7 +957,7 @@ export default function MoneyRain() {
       }
       ctx.globalAlpha = 1;
 
-      // front sparkles + the burst when the pot is full
+      // front sparkles + the burst when the trophy is full
       ctx.globalCompositeOperation = "lighter";
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       for (const s of sparkles) {
@@ -1028,9 +972,9 @@ export default function MoneyRain() {
       if (burst > 0 && burst < 1) {
         for (let i = 0; i < 14; i++) {
           const a = -Math.PI / 2 + (i / 13 - 0.5) * 2.2;
-          const dist = potW * (0.15 + 0.55 * burst) * (0.7 + ((i * 37) % 10) / 25);
-          const x = potX + Math.cos(a) * dist;
-          const y = potY - potW * 0.1 + Math.sin(a) * dist * 0.8 + burst * burst * potW * 0.25;
+          const dist = trophyW * (0.15 + 0.55 * burst) * (0.7 + ((i * 37) % 10) / 25);
+          const x = trophyX + Math.cos(a) * dist;
+          const y = trophyY - trophyW * 0.1 + Math.sin(a) * dist * 0.8 + burst * burst * trophyW * 0.25;
           ctx.globalAlpha = Math.sin(burst * Math.PI) * 0.9;
           const sz = (i % 3 === 0 ? 12 : 7) * (1 - burst * 0.4);
           ctx.drawImage(i % 3 === 0 ? star : glow, x - sz / 2, y - sz / 2, sz, sz);
@@ -1039,7 +983,7 @@ export default function MoneyRain() {
       ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = 1;
 
-      // words, and the buttons under the pot once it is full
+      // words, and the buttons under the trophy once it is full
       WORDS.forEach((_, i) => {
         const el = wordRefs.current[i];
         if (!el) return;
@@ -1054,7 +998,7 @@ export default function MoneyRain() {
       }
       if (ctaRef.current) {
         const a = reduce ? 1 : smooth(0.88, 0.95, p);
-        const top = potY + 0.885 * potW * potScale + 24;
+        const top = trophyY + 0.885 * trophyW * trophyScale + 24;
         ctaRef.current.style.top = `${top}px`;
         ctaRef.current.style.opacity = String(a);
         ctaRef.current.style.transform = `translate3d(0, ${(1 - a) * 16}px, 0)`;
@@ -1176,18 +1120,19 @@ export default function MoneyRain() {
         >
           Create · Earn · Repeat
         </div>
-        <p className="sr-only">Create. Earn. Repeat. Coins and currency notes fill a golden pot.</p>
+        <p className="sr-only">Create. Earn. Repeat. Coins and currency notes fill a golden winner’s trophy.</p>
         <button
           ref={soundButtonRef}
           type="button"
           data-sound-toggle
           onClick={toggleSound}
-          aria-pressed={sound === "on"}
+          aria-pressed={sound === "on" || sound === "waiting"}
+          title={sound === "waiting" ? "Sound is enabled. Tap to start playback if your browser blocks autoplay." : undefined}
+          disabled={sound === "unavailable"}
           className={`${buttonStyles.button} ${buttonStyles.burgundy} absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-4 md:bottom-8 md:right-8 z-10 gap-2 px-4 py-2.5 text-[13px]`}
         >
           {sound === "off" ? <VolumeX size={16} /> : <Volume2 size={16} />}
-          {sound === "on" ? "Sound on" : sound === "off" ? "Sound off" : "Tap for sound"}
-          {sound === "waiting" && <span className="h-1.5 w-1.5 rounded-full bg-[#e9c46a] animate-pulse" aria-hidden />}
+          {sound === "off" ? "Sound off" : sound === "unavailable" ? "Audio unavailable" : "Sound on"}
         </button>
         <div
           ref={ctaRef}

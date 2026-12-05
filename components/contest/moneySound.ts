@@ -1,9 +1,11 @@
 /**
  * Synthesised sound for the money rain (Web Audio, no audio files):
  * metallic coin clinks with a small bounce, paper rustle for notes, a whoosh for close drops,
- * a bell chime when the pot is full, and a quiet ambient pad while the scene is on screen.
- * Audio only starts after the user turns it on (browsers block sound before a click or key press).
+ * a bell chime when the trophy is full, and a quiet ambient pad while the scene is on screen.
+ * Enabled on load; browsers that block autoplay are unlocked by the first user gesture.
  */
+export type SoundState = "waiting" | "on" | "off" | "unavailable";
+
 export class MoneySound {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
@@ -13,10 +15,16 @@ export class MoneySound {
   private pad: GainNode | null = null;
   private recent: number[] = [];
   private amb = 0;
-  private muted = false;
+  private disposed = false;
+  private confirmPending = false;
+  private confirmationTimer?: ReturnType<typeof setTimeout>;
   private stopAuto?: () => void;
   private unlockEl: HTMLAudioElement | null = null;
   enabled = false;
+
+  constructor(private onState: (state: SoundState) => void = () => {}) {}
+
+  get playing() { return this.enabled && this.ctx?.state === "running"; }
 
   /** iOS mutes Web Audio while the ringer switch is on silent unless the page asks for media playback. */
   private iosPlayback() {
@@ -55,35 +63,40 @@ export class MoneySound {
     void this.unlockEl.play().catch(() => {});
   }
 
-  /** Browsers (Safari especially) can suspend or interrupt the context; resume on the next interaction. */
-  private resumeSoon = () => {
-    const ctx = this.ctx;
-    if (!ctx || !this.enabled || ctx.state === "running") return;
-    void ctx.resume().catch(() => {});
-    const again = () => {
-      window.removeEventListener("pointerdown", again);
-      window.removeEventListener("keydown", again);
-      window.removeEventListener("touchend", again);
-      if (this.enabled && this.ctx && this.ctx.state !== "running") void this.ctx.resume().catch(() => {});
-    };
-    window.addEventListener("pointerdown", again, { once: true });
-    window.addEventListener("keydown", again, { once: true });
-    window.addEventListener("touchend", again, { once: true });
+  /** Report the real playback state and play confirmation only after audio is running. */
+  private syncState = () => {
+    if (this.disposed) return;
+    this.onState(!this.enabled ? "off" : this.playing ? "on" : "waiting");
+    if (this.playing && this.confirmPending) {
+      this.confirmPending = false;
+      this.recent = [];
+      this.coin(-0.2);
+      clearTimeout(this.confirmationTimer);
+      this.confirmationTimer = setTimeout(() => this.coin(0.25, 0.4), 160);
+    }
+  };
+
+  private resume = () => {
+    if (this.disposed || !this.enabled || !this.ctx) return;
+    this.syncState();
+    if (this.ctx.state !== "running") {
+      void this.ctx.resume().then(this.syncState, this.syncState);
+    }
+  };
+
+  private onVisible = () => {
+    if (document.visibilityState === "visible") this.resume();
   };
 
   private ensure() {
     this.iosPlayback();
-    if (this.ctx) {
-      if (this.ctx.state !== "running") void this.ctx.resume().catch(() => {});
-      return;
-    }
+    if (this.ctx) return;
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;
     const ctx = new AC();
     this.ctx = ctx;
-    ctx.addEventListener("statechange", this.resumeSoon);
-    document.addEventListener("visibilitychange", this.resumeSoon);
-    if (ctx.state !== "running") void ctx.resume().catch(() => {});
+    ctx.addEventListener("statechange", this.syncState);
+    document.addEventListener("visibilitychange", this.onVisible);
 
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -16;
@@ -146,22 +159,30 @@ export class MoneySound {
     this.pad = padGain;
   }
 
-  /** Must be called from a click/tap/key handler so the browser allows audio. */
+  /** Keep resume inside the gesture handler; its promise may resolve after the click ends. */
   setEnabled(on: boolean, confirm = true) {
+    if (this.disposed) return;
     this.enabled = on;
-    if (on) this.ensure();
-    else this.unlockEl?.pause();
-    if (!this.ctx) return;
-    const t = this.ctx.currentTime;
-    this.master.gain.cancelScheduledValues(t);
-    this.master.gain.setValueAtTime(this.master.gain.value, t);
-    this.master.gain.setTargetAtTime(on ? 1 : 0, t, 0.05);
-    // Immediate feedback, so turning sound on is audible wherever the scroll is.
-    if (on && confirm) {
-      this.recent = [];
-      this.coin(-0.2);
-      setTimeout(() => this.coin(0.25, 0.4), 140);
+    if (on) {
+      if (confirm) this.confirmPending = true;
+      this.ensure();
+      if (!this.ctx) {
+        this.onState("unavailable");
+        return;
+      }
+    } else {
+      this.confirmPending = false;
+      clearTimeout(this.confirmationTimer);
+      this.unlockEl?.pause();
     }
+    if (this.ctx) {
+      const t = this.ctx.currentTime;
+      this.master.gain.cancelScheduledValues(t);
+      this.master.gain.setValueAtTime(this.master.gain.value, t);
+      this.master.gain.setTargetAtTime(on ? 1 : 0, t, 0.03);
+    }
+    this.syncState();
+    if (on) this.resume();
   }
 
   /** 0..1 — how present the ambient pad is. Remembered until the audio graph exists. */
@@ -173,7 +194,7 @@ export class MoneySound {
 
   /** Keep fast scrolling from turning into a wall of noise. */
   private allow() {
-    if (!this.enabled || !this.ctx) return false;
+    if (!this.enabled || !this.ctx || this.ctx.state !== "running") return false;
     const now = this.ctx.currentTime;
     this.recent = this.recent.filter((t) => now - t < 0.12);
     if (this.recent.length >= 5) return false;
@@ -298,9 +319,9 @@ export class MoneySound {
     src.stop(t + 0.55);
   }
 
-  /** Pot full: a soft rising bell arpeggio. */
+  /** Trophy full: a soft rising bell arpeggio. */
   chime() {
-    if (!this.enabled || !this.ctx) return;
+    if (!this.enabled || !this.ctx || this.ctx.state !== "running") return;
     const ctx = this.ctx;
     const t = ctx.currentTime + 0.01;
     [1318.5, 1568, 1975.5, 2637].forEach((f, i) => {
@@ -322,45 +343,37 @@ export class MoneySound {
     });
   }
 
-  /**
-   * Sound is on by default, but browsers only allow audio after a click, tap or key press
-   * (scrolling does not count). Start at the first such gesture anywhere on the page.
-   * Keeps listening until the audio is actually running, since a tap that scrolls may not unlock it.
-   */
-  autoStart(onRunning: () => void) {
-    const events = ["pointerdown", "keydown", "touchend"] as const;
-    const stop = () => events.forEach((e) => window.removeEventListener(e, handler, true));
-    const done = () => {
-      if (this.ctx?.state !== "running") return;
-      stop();
-      onRunning();
-    };
+  /** Default-on request, with trusted gesture retries and recovery after interruptions. */
+  autoStart() {
+    this.stopAuto?.();
+    const events = ["click", "pointerup", "keydown", "touchend"] as const;
     const handler = (e: Event) => {
-      // The sound button handles its own clicks.
+      // Let the toggle decide whether to unlock or mute, without a capture-phase race.
       if ((e.target as Element | null)?.closest?.("[data-sound-toggle]")) return;
-      if (this.muted) return stop();
+      if (!this.enabled || this.playing || this.disposed) return;
       this.setEnabled(true, false);
-      done();
-      void this.ctx?.resume().then(done, () => {});
     };
-    events.forEach((e) => window.addEventListener(e, handler, { capture: true, passive: true }));
-    this.stopAuto = stop;
+    events.forEach((event) => window.addEventListener(event, handler, { capture: true, passive: true }));
+    this.stopAuto = () => events.forEach((event) => window.removeEventListener(event, handler, true));
+    this.setEnabled(true);
   }
 
-  /** The visitor turned sound off themselves: never auto-start again. */
   mute() {
-    this.muted = true;
-    this.stopAuto?.();
     this.setEnabled(false);
   }
 
   dispose() {
+    this.disposed = true;
+    this.enabled = false;
+    this.confirmPending = false;
+    clearTimeout(this.confirmationTimer);
     this.stopAuto?.();
-    document.removeEventListener("visibilitychange", this.resumeSoon);
+    document.removeEventListener("visibilitychange", this.onVisible);
     this.unlockEl?.pause();
     if (this.unlockEl) URL.revokeObjectURL(this.unlockEl.src);
     this.unlockEl = null;
-    void this.ctx?.close();
+    this.ctx?.removeEventListener("statechange", this.syncState);
+    void this.ctx?.close().catch(() => {});
     this.ctx = null;
   }
 }
