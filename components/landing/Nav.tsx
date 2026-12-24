@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { GooglePlayIcon, Logo, PLAY_STORE_URL, PlayStoreButton, WEB_APP_URL } from "./ui";
+import { APP_STORE_URL, AppleIcon, DOWNLOAD_HREF, GetAppButton, GooglePlayIcon, Logo, PLAY_STORE_URL, WEB_APP_URL } from "./ui";
 import styles from "./Nav.module.css";
 import buttonStyles from "../contest/QuestButton.module.css";
 
@@ -58,15 +58,12 @@ export default function Nav({ containMobileMenu = false, variant = "default" }: 
           </a>
           {glass ? (
             <a
-              href={PLAY_STORE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
+              href={DOWNLOAD_HREF}
               className={`${buttonStyles.button} gap-2 px-4 py-2.5 text-[14px] font-medium`}
             >
-              <GooglePlayIcon size={16} />
               Get the app
             </a>
-          ) : <PlayStoreButton label="Get the app" />}
+          ) : <GetAppButton />}
         </div>
 
         <button onClick={() => setOpen(!open)} className={`${containMobileMenu ? "lg:hidden min-h-11 min-w-11 flex items-center justify-center -mr-2" : "lg:hidden p-2 -mr-2"} ${glass ? styles.menuButton : "text-ink"}`} aria-expanded={open} aria-label={open ? "Close menu" : "Open menu"}>
@@ -97,6 +94,16 @@ export default function Nav({ containMobileMenu = false, variant = "default" }: 
               >
                 <GooglePlayIcon size={16} />
                 Get it on Google Play
+              </a>
+              <a
+                href={APP_STORE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setOpen(false)}
+                className={`mt-3 inline-flex items-center justify-center gap-2 rounded-full font-medium py-3 ${glass ? buttonStyles.button : "bg-ink text-white"}`}
+              >
+                <AppleIcon size={16} />
+                Download on the App Store
               </a>
               <a
                 href={WEB_APP_URL}

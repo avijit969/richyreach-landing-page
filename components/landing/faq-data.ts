@@ -26,7 +26,7 @@ export const FAQS = [
   },
   {
     q: "When can I download the app?",
-    a: "RichyReach is live on Android: download it from Google Play. You can also use it in your browser at app.richyreach.com. The iOS app is on its way; join the iOS waitlist and we'll email you as soon as it's on the App Store.",
+    a: "Right now. RichyReach is free to download from Google Play on Android and from the App Store on iPhone (iOS 16.4 or later). You can also use it in your browser at app.richyreach.com.",
   },
   {
     q: "Who is behind RichyReach?",

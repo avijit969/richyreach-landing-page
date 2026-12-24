@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { FAQS } from "./faq-data";
-import { PlayStoreButton, Reveal } from "./ui";
+import { AppStoreButton, PlayStoreButton, Reveal } from "./ui";
 
 export default function Faq() {
   const [open, setOpen] = useState<number | null>(0);
@@ -19,7 +19,10 @@ export default function Faq() {
             <span className="text-faint">Get started today</span>
           </h2>
           <div className="mt-9">
-            <PlayStoreButton size="lg" label="Get the app" />
+            <div className="flex flex-wrap gap-3">
+              <PlayStoreButton label="Google Play" />
+              <AppStoreButton label="App Store" />
+            </div>
           </div>
         </Reveal>
 

@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import Image from "next/image";
-import { PLAY_STORE_URL, WEB_APP_URL } from "./links";
+import { APP_STORE_URL, PLAY_STORE_URL, WEB_APP_URL } from "./links";
 
 /** Fades a block up into place the first time it scrolls into view. */
 export function Reveal({
@@ -101,19 +101,41 @@ export function AppleIcon({ size = 24, className }: { size?: number; className?:
   );
 }
 
-export { PLAY_STORE_URL, WEB_APP_URL };
+export { APP_STORE_URL, PLAY_STORE_URL, WEB_APP_URL };
+
+export const DOWNLOAD_HREF = "/#download";
+
+type StoreButtonProps = { size?: "md" | "lg"; label?: string };
+
+const storeButton = (size: "md" | "lg") =>
+  `inline-flex items-center justify-center gap-2 rounded-full bg-ink text-white font-medium whitespace-nowrap hover:bg-oxblood transition-colors ${
+    size === "lg" ? "px-6 py-3.5 text-[15px]" : "px-4 py-2.5 text-[14px]"
+  }`;
 
 /** Opens the Android app's Play Store listing in a new tab. */
-export function PlayStoreButton({ size = "md", label = "Get it on Google Play" }: { size?: "md" | "lg"; label?: string }) {
-  const pad = size === "lg" ? "px-6 py-3.5 text-[15px]" : "px-4 py-2.5 text-[14px]";
+export function PlayStoreButton({ size = "md", label = "Get it on Google Play" }: StoreButtonProps) {
   return (
-    <a
-      href={PLAY_STORE_URL}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={`inline-flex items-center justify-center gap-2 rounded-full bg-ink text-white font-medium hover:bg-oxblood transition-colors ${pad}`}
-    >
+    <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer" className={storeButton(size)}>
       <GooglePlayIcon size={size === "lg" ? 18 : 16} />
+      {label}
+    </a>
+  );
+}
+
+/** Opens the iPhone app's App Store listing in a new tab. */
+export function AppStoreButton({ size = "md", label = "Download on the App Store" }: StoreButtonProps) {
+  return (
+    <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" className={storeButton(size)}>
+      <AppleIcon size={size === "lg" ? 18 : 16} />
+      {label}
+    </a>
+  );
+}
+
+/** Jumps to the download section, where visitors pick their store. */
+export function GetAppButton({ size = "md", label = "Get the app" }: StoreButtonProps) {
+  return (
+    <a href={DOWNLOAD_HREF} className={storeButton(size)}>
       {label}
     </a>
   );
@@ -121,6 +143,3 @@ export function PlayStoreButton({ size = "md", label = "Get it on Google Play" }
 
 export const primaryButton =
   "inline-flex items-center justify-center gap-2 rounded-full bg-ink text-white font-medium px-5 py-3 text-[15px] hover:bg-oxblood transition-colors cursor-pointer";
-
-export const secondaryButton =
-  "inline-flex items-center justify-center gap-2 rounded-full border border-line bg-white text-ink font-medium px-5 py-3 text-[15px] hover:bg-sand transition-colors cursor-pointer";

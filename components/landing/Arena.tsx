@@ -1,5 +1,5 @@
 import { Check, Star, Trophy } from "lucide-react";
-import { PlayStoreButton, Reveal } from "./ui";
+import { GetAppButton, Reveal } from "./ui";
 
 const LEADERBOARD = [
   { name: "neha.travels", reach: "48.2K", prize: "₹5,000" },
@@ -85,7 +85,7 @@ export default function Arena() {
         </div>
 
         <Reveal className="mt-10 flex justify-center">
-          <PlayStoreButton size="lg" label="Launch your first Arena" />
+          <GetAppButton size="lg" label="Launch your first Arena" />
         </Reveal>
       </div>
     </section>

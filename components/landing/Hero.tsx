@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 import { Sparkles } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { AppleIcon, Phone, PlayStoreButton, secondaryButton, WEB_APP_URL } from "./ui";
+import { AppStoreButton, Phone, PlayStoreButton, WEB_APP_URL } from "./ui";
 
 const CX = 700;
 const CY = 700;
@@ -130,8 +130,7 @@ function Dial() {
   );
 }
 
-export default function Hero({ onJoin }: { onJoin: () => void }) {
-
+export default function Hero() {
   return (
     <section id="top" className="relative pt-16 overflow-hidden">
       <div className="relative max-w-[1400px] mx-auto">
@@ -160,20 +159,16 @@ export default function Hero({ onJoin }: { onJoin: () => void }) {
 
           <div className="mt-10 flex flex-col sm:flex-row items-center gap-3">
             <PlayStoreButton size="lg" />
-            <button onClick={onJoin} className={secondaryButton}>
-              <AppleIcon size={17} />
-              Join the iOS waitlist
-            </button>
+            <AppStoreButton size="lg" />
           </div>
 
           <span className="mt-5 inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1 text-[13px] text-muted">
             <span className="w-1.5 h-1.5 rounded-full bg-green" />
             <span>
-              Live on <span className="text-ink">Android</span> and the{" "}
+              Live on <span className="text-ink">Android</span>, <span className="text-ink">iPhone</span> and the{" "}
               <a href={WEB_APP_URL} className="text-ink underline underline-offset-2 hover:text-oxblood">
                 web
-              </a>{" "}
-              · <span className="text-ink">iOS</span> coming soon
+              </a>
             </span>
           </span>
         </motion.div>

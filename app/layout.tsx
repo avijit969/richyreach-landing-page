@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { Inter } from "next/font/google";
 import SmoothScroll from "@/components/SmoothScroll";
-import { ANDROID_PACKAGE, COMPANY_NAME, PLAY_STORE_URL, SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_TAGLINE, SITE_URL, THEME_COLOR } from "@/lib/site";
+import { ANDROID_PACKAGE, APP_STORE_ID, COMPANY_NAME, PLAY_STORE_URL, SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_TAGLINE, SITE_URL, THEME_COLOR } from "@/lib/site";
 import "./globals.css";
 
 const inter = Inter({
@@ -42,7 +42,10 @@ export const metadata: Metadata = {
     follow: true,
     googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
   },
+  // Safari on iPhone shows its native "open in App Store" banner.
+  itunes: { appId: APP_STORE_ID },
   appLinks: {
+    ios: { url: "richyreachmobile://", app_store_id: APP_STORE_ID, app_name: SITE_NAME },
     android: { package: ANDROID_PACKAGE, app_name: SITE_NAME, url: PLAY_STORE_URL },
   },
   formatDetection: { telephone: false, email: false, address: false },

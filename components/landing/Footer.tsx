@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PLAY_STORE_URL, WEB_APP_URL } from "./links";
+import { APP_STORE_URL, PLAY_STORE_URL, WEB_APP_URL } from "./links";
 import { Logo } from "./ui";
 
 const COLUMNS = [
@@ -12,6 +12,7 @@ const COLUMNS = [
       { href: "/#faq", label: "FAQ" },
       { href: "/creator-quest", label: "Contest" },
       { href: PLAY_STORE_URL, label: "Google Play" },
+      { href: APP_STORE_URL, label: "App Store" },
       { href: WEB_APP_URL, label: "Web app" },
     ],
   },

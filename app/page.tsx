@@ -2,6 +2,7 @@ import HomePage from "@/components/landing/HomePage";
 import { FAQS } from "@/components/landing/faq-data";
 import {
   ANDROID_PACKAGE,
+  APP_STORE_URL,
   COMPANY_NAME,
   PLAY_STORE_URL,
   SITE_DESCRIPTION,
@@ -23,7 +24,7 @@ const jsonLd = {
       logo: `${SITE_URL}/richyreach-logo.png`,
       email: SUPPORT_EMAIL,
       contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: SUPPORT_EMAIL, areaServed: "IN" },
-      sameAs: [PLAY_STORE_URL],
+      sameAs: [PLAY_STORE_URL, APP_STORE_URL],
     },
     {
       "@type": "WebSite",
@@ -39,10 +40,10 @@ const jsonLd = {
       "@id": `${SITE_URL}/#app`,
       name: SITE_NAME,
       description: SITE_DESCRIPTION,
-      operatingSystem: "ANDROID",
+      operatingSystem: "ANDROID, IOS",
       applicationCategory: "BusinessApplication",
-      installUrl: PLAY_STORE_URL,
-      downloadUrl: PLAY_STORE_URL,
+      installUrl: [PLAY_STORE_URL, APP_STORE_URL],
+      downloadUrl: [PLAY_STORE_URL, APP_STORE_URL],
       identifier: ANDROID_PACKAGE,
       publisher: { "@id": `${SITE_URL}/#organization` },
     },

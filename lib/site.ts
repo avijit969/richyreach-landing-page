@@ -29,6 +29,11 @@ export const ANDROID_PACKAGE = "com.richyreach.app";
 
 export const PLAY_STORE_URL = `https://play.google.com/store/apps/details?id=${ANDROID_PACKAGE}`;
 
+export const APP_STORE_ID = "6828412404";
+
+// No country in the path, so Apple sends each visitor to their own storefront.
+export const APP_STORE_URL = `https://apps.apple.com/app/richyreach/id${APP_STORE_ID}`;
+
 export const WEB_APP_URL = "https://app.richyreach.com";
 
 export const SUPPORT_EMAIL = "support@richyreach.com";
